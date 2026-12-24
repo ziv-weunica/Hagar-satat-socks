@@ -76,44 +76,20 @@
   };
   let cur = -1, auto = !calm, seen = true;
   const dots = document.querySelector('.dots');
-  // כל שער הוא שתי שכבות של אותה תמונה, רגל בכל שכבה, כדי שיוכלו לצעוד
+  // כל שער הוא שתי שכבות של אותה תמונה, רגל בכל שכבה, כדי שכל אחת תתרומם על האצבעות שלה
   const clip = (line, right) => `polygon(${[[right ? 750 : 0, 0], ...line, [right ? 750 : 0, 750]].map(([x, y]) => `${x / 7.5}% ${y / 7.5}%`).join()})`;
-  $('legs').innerHTML = COVERS.map(([n, , , , ox = 0, w]) => `<div style="--ox:${ox}%">${[0, 1].map(k =>
-    `<img src="cut/${n}.png" alt="" style="clip-path:${clip(k === (w.top ?? 1) ? w.cut : w.under || w.cut, k)};transform-origin:${w.hips[k] / 7.5}% -15%;z-index:${+(k === w.top)}">`).join('')}</div>`).join('');
-  let walking = null;
-  const walk = (i, done) => {
-    const { dir, deg, side } = COVERS[i][5], pair = $('legs').children[i], box = pair.getBoundingClientRect(), size = box.width;
-    const step = Math.sin(deg * Math.PI / 180) * size * 1.08; // אורך צעד לפי הזווית, כדי שהכפות לא יחליקו
-    const dist = dir > 0 ? innerWidth - box.left : box.right, steps = dist / step, N = Math.ceil(steps * 10);
-    const body = [], leg = [[], []], lead = dir > 0 ? 1 : 0;
-    for (let f = 0; f <= N; f++) {
-      const u = f / N, ph = Math.PI * steps * u, s = (1 - Math.cos(ph)) / 2, up = Math.abs(Math.sin(ph)), grow = .045 * Math.min(1, u * steps);
-      body.push({ translate: `${dir * dist * u + size * grow / 2}px ${-size * .008 * up}px`, scale: 1 + grow });
-      const odd = Math.floor(ph / Math.PI + 1e-6) % 2;
-      [0, 1].forEach(k => {
-        const fwd = (k === lead) === !!side ? 1 : -1; // בהליכה הרגל האחורית יוצאת ראשונה, בצעד צד המובילה
-        const swings = fwd > 0 ? !odd : odd;
-        leg[k].push({ transform: `translateY(${swings ? -4 * up : 0}%) rotate(${-dir * fwd * deg * s}deg)` });
-      });
-    }
-    const o = { duration: Math.min(2300, Math.max(1500, steps * 380)), easing: 'cubic-bezier(.35,.1,.75,.85)', fill: 'forwards' };
-    const runs = [pair.animate(body, o), ...[0, 1].map(k => pair.children[k].animate(leg[k], o))];
-    walking = () => { walking = null; pair.style.transition = 'none'; pair.className = ''; runs.forEach(r => r.cancel()); void pair.offsetWidth; pair.style.transition = ''; done(); };
-    runs[0].onfinish = () => walking && walking();
-  };
+  $('legs').innerHTML = COVERS.map(([n, , , , ox = 0, { deg, toes, top = 1, cut, under = cut }]) => `<div style="--ox:${ox}%;--rise:${deg ? `rotate(${deg}deg) scale(1.026)` : 'scaleY(1.018)'}">${[0, 1].map(k =>
+    `<img src="cut/${n}.png" alt="" style="clip-path:${clip(k === top ? cut : under, k)};transform-origin:${toes[k].map(v => v / 7.5 + '%').join(' ')};z-index:${+(k === top)}">`).join('')}</div>`).join('');
   dots.innerHTML = COVERS.map((c, i) => `<button data-i="${i}" aria-label="שער ${i + 1}"><i style="--c:${c[3]}"></i></button>`).join('') + '<button class="play"></button>';
   const play = dots.lastChild, label = () => play.textContent = auto ? 'עצירה' : 'ניגון';
-  const enter = () => {
-    [...$('legs').children].forEach((el, j) => el.classList.toggle('on', j === cur)); strobe();
-    const [, id, bg, fg] = COVERS[cur], p = byId[id];
-    $('cover').style.setProperty('--bg', bg); $('cover').style.setProperty('--fg', fg);
-    $('coverline').textContent = `${p.name}, ${p.price} ₪`; $('coverline').href = '#' + id;
-  };
   const cover = i => {
     if (i === cur) return;
-    const old = cur; cur = i;
+    [...$('legs').children].forEach((im, j) => { im.classList.toggle('out', j === cur); im.classList.toggle('on', j === i); });
+    cur = i; strobe();
+    const [, id, bg, fg] = COVERS[i], p = byId[id];
+    $('cover').style.setProperty('--bg', bg); $('cover').style.setProperty('--fg', fg);
+    $('coverline').textContent = `${p.name}, ${p.price} ₪`; $('coverline').href = '#' + id;
     [...dots.querySelectorAll('[data-i]')].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
-    if (walking) walking(); else if (old < 0 || calm) enter(); else walk(old, enter);
   };
   dots.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -123,7 +99,7 @@
   label(); cover(0);
   const coverEye = new IntersectionObserver(([e]) => seen = e.isIntersecting, { threshold: .3 });
   coverEye.observe($('cover'));
-  setInterval(() => { if (auto && seen && !document.hidden && !$('spread').open) cover((cur + 1) % COVERS.length); }, 6500);
+  setInterval(() => { if (auto && seen && !document.hidden && !$('spread').open) cover((cur + 1) % COVERS.length); }, 4500);
   if (!calm) $('cover').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') $('legs').style.setProperty('--mx', (e.clientX / innerWidth - .5) * -36 + 'px'); });
 
   // אינדקס
