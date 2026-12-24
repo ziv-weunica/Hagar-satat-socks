@@ -22,7 +22,7 @@
     <div class="dots" role="group" aria-label="החלפת שער"></div>
   </div>
 </header>
-<nav aria-label="פרקים"><a class="logo" href="#cover">Hagar Satat</a><div class="scroll" id="nav"></div></nav>
+<nav aria-label="פרקים"><a class="logo" href="#cover">Hagar Satat</a><div class="scroll" id="nav"></div><a class="bag" href="#order">הזמנה <b data-total>0</b></a></nav>
 <main id="chapters"></main>
 <section id="index">
   <h2>כל הקולקציה</h2>
@@ -39,6 +39,7 @@
       <div><dt>מינימום הזמנה</dt><dd>35 <small>זוגות</small></dd></div>
       <div><dt>משלוח בהזמנה מתחת ל־700 ₪</dt><dd>30 <small>₪</small></dd></div>
     </dl>
+    <a class="cta" href="#order">לטופס ההזמנה</a>
   </div>
 </section>
 <footer><span>Hagar Satat</span><span>המחירים בקטלוג הם מחיר לצרכן</span><span>צילומי מוצר: Hagar Satat</span></footer>
@@ -51,8 +52,33 @@
     <h2 id="s-name"></h2>
     <p id="s-price"></p>
     <div id="s-colors" role="group" aria-label="צבעים"></div>
+    <div class="add"><div class="q" id="s-q"></div><a href="#order">לטופס ההזמנה, <span data-total>0</span> זוגות</a></div>
     <div class="turn"><button id="s-prev" class="arr" aria-label="הדגם הקודם"><svg viewBox="0 0 56 12" aria-hidden="true"><path d="M0 6h55M50 1l5 5-5 5"/></svg><span>הקודם</span></button><button id="s-next" class="arr" aria-label="הדגם הבא"><span>הבא</span><svg viewBox="0 0 56 12" aria-hidden="true"><path d="M56 6H1M6 1L1 6l5 5"/></svg></button></div>
   </div>
+</dialog>
+<dialog id="order" aria-labelledby="o-title">
+  <button id="o-close" class="arr" aria-label="חזרה לקטלוג"><svg viewBox="0 0 56 12" aria-hidden="true"><path d="M0 6h55M50 1l5 5-5 5"/></svg><span>חזרה</span></button>
+  <div class="pick">
+    <h2 id="o-title">הזמנה</h2>
+    <div class="chips" id="o-view" role="group" aria-label="תצוגה"><button data-v="all">כל הדגמים</button><button data-v="mine">מה שבחרתי</button></div>
+    <ul id="o-list"></ul>
+    <button id="o-next"><span><span data-total>0</span> זוגות</span><span>לפרטים ולשליחה</span></button>
+  </div>
+  <form id="o-form">
+    <p class="sum"><b data-total>0</b><span>מתוך מינימום <span id="o-min"></span> זוגות</span></p>
+    <div class="bar" aria-hidden="true"><i id="o-bar"></i></div>
+    <p id="o-left" aria-live="polite"></p>
+    <label>שם העסק<input name="biz" required autocomplete="organization"></label>
+    <label>איש או אשת קשר<input name="who" required autocomplete="name"></label>
+    <label>טלפון<input name="tel" type="tel" required minlength="9" autocomplete="tel" dir="ltr"></label>
+    <label>ח.פ. או עוסק (לא חובה)<input name="vat" inputmode="numeric" dir="ltr"></label>
+    <label class="w">כתובת למשלוח<input name="addr" required autocomplete="street-address"></label>
+    <label class="w">הערות (לא חובה)<textarea name="note" rows="2"></textarea></label>
+    <p class="w fine">המחיר הסיטונאי יימסר באישור ההזמנה. משלוח בהזמנה מתחת ל־700 ₪: 30 ₪.</p>
+    <div class="w send"><button data-by="wa">שליחה בוואטסאפ</button><button data-by="mail">שליחה במייל</button></div>
+    <p class="w" id="o-msg" role="status"></p>
+    <button type="button" class="w" id="o-clear">ניקוי ההזמנה</button>
+  </form>
 </dialog>
 <script src="data.js"></script>
 <script src="app.js"></script>

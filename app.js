@@ -33,6 +33,7 @@
           <a class="shot" href="#${p.id}" tabindex="-1"><img src="${src(p.colors[0][0])}" alt="${alt(p, p.colors[0])}" loading="lazy" width="750" height="750"></a>
           <div class="cap"><a href="#${p.id}">${p.name}</a><b>${p.price} ₪</b></div>
           ${p.colors.length > 1 ? `<div class="sw" role="group" aria-label="צבעים">${p.colors.map((c, j) => `<button aria-label="${c[1]}" aria-pressed="${!j}" data-c="${j}"><i style="${tone(c)}"></i></button>`).join('')}<span>${p.colors[0][1]}</span></div>` : ''}
+          <div class="q" data-n="${p.colors[0][0]}"></div>
         </article>`).join('')}</div>
     </section>`;
   }).join('');
@@ -43,12 +44,43 @@
     swap(el.querySelector('.shot img'), c[0], alt(p, c));
     el.querySelectorAll('.sw button').forEach((b, j) => b.setAttribute('aria-pressed', j === p.pick));
     const s = el.querySelector('.sw span'); if (s) s.textContent = c[1];
+    el.querySelector('.q').dataset.n = c[0]; sync();
   };
   $('chapters').addEventListener('click', e => {
     const b = e.target.closest('[data-c]'); if (!b) return;
     const p = byId[b.closest('article').dataset.id];
     if (p.pick !== +b.dataset.c) { p.pick = +b.dataset.c; paint(p); }
   });
+
+  // הזמנה: כמות לכל גרסת צבע, לפי מספר התמונה. נשמרת בדפדפן של הלקוח
+  const byN = Object.fromEntries(all.flatMap(p => p.colors.map(c => [c[0], { p, c }])));
+  const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)) || {}; localStorage.setItem(k, JSON.stringify(v)); } catch { return {}; } };
+  const cart = Object.fromEntries(Object.entries(store('hs-order')).filter(([n, q]) => byN[n] && q > 0));
+  const total = () => Object.values(cart).reduce((s, q) => s + q, 0);
+  const sync = () => {
+    document.querySelectorAll('.q[data-n]').forEach(q => {
+      const n = q.dataset.n, v = cart[n] || 0, name = alt(byN[n].p, byN[n].c);
+      if (!q.firstChild) q.innerHTML = '<button type="button" class="new" data-d="1">הוספה להזמנה</button><button type="button" data-d="-1">−</button><input inputmode="numeric" maxlength="4"><button type="button" data-d="1">+</button><span>זוגות</span>';
+      const [add, less, field, more] = q.children;
+      add.setAttribute('aria-label', `הוספה להזמנה: ${name}`); less.setAttribute('aria-label', `פחות: ${name}`);
+      more.setAttribute('aria-label', `עוד: ${name}`); field.setAttribute('aria-label', `זוגות: ${name}`);
+      field.value = v; q.classList.toggle('has', v > 0);
+    });
+    document.querySelectorAll('.sw').forEach(w => { const p = byId[w.closest('article').dataset.id]; [...w.querySelectorAll('button')].forEach((b, j) => b.classList.toggle('in', !!cart[p.colors[j][0]])); });
+    const t = total(), left = ORDER.min - t;
+    document.querySelectorAll('[data-total]').forEach(e => e.textContent = t);
+    $('o-bar').style.transform = `scaleX(${Math.min(1, t / ORDER.min)})`;
+    $('o-left').textContent = left > 1 ? `חסרים עוד ${left} זוגות למינימום` : left === 1 ? 'חסר עוד זוג אחד למינימום' : 'הגעתם למינימום ההזמנה';
+  };
+  const setQty = (n, v) => { v = Math.max(0, Math.min(9999, Math.floor(v) || 0)); if (v) cart[n] = v; else delete cart[n]; store('hs-order', cart); $('o-msg').textContent = ''; sync(); };
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.q [data-d]'); if (!b) return;
+    const q = b.parentNode, n = q.dataset.n;
+    setQty(n, (cart[n] || 0) + +b.dataset.d);
+    if (!b.offsetParent) (q.classList.contains('has') ? q.lastElementChild.previousElementSibling : q.firstChild).focus();
+  });
+  document.addEventListener('change', e => { const q = e.target.closest('.q'); if (q) setQty(q.dataset.n, e.target.value.replace(/\D/g, '')); });
+  document.addEventListener('focusin', e => { if (e.target.matches('.q input')) e.target.select(); });
 
   // ניווט
   $('nav').innerHTML = [...CHAPTERS, { id: 'index', name: 'כל הקולקציה' }, { id: 'terms', name: 'תנאי הזמנה' }].map(c => `<a href="#${c.id}">${c.name}</a>`).join('');
@@ -99,7 +131,7 @@
   label(); cover(0);
   const coverEye = new IntersectionObserver(([e]) => seen = e.isIntersecting, { threshold: .3 });
   coverEye.observe($('cover'));
-  setInterval(() => { if (auto && seen && !document.hidden && !$('spread').open) cover((cur + 1) % COVERS.length); }, 4500);
+  setInterval(() => { if (auto && seen && !document.hidden && !document.querySelector('dialog[open]')) cover((cur + 1) % COVERS.length); }, 4500);
   if (!calm) $('cover').addEventListener('pointermove', e => { if (e.pointerType === 'mouse') $('legs').style.setProperty('--mx', (e.clientX / innerWidth - .5) * -36 + 'px'); });
 
   // אינדקס
@@ -131,6 +163,7 @@
     const c = now.colors[now.pick];
     dlg.style.setProperty('--t', c[2]); pic.classList.remove('z');
     swap($('s-img'), c[0], alt(now, c));
+    $('s-q').dataset.n = c[0]; sync();
     [...$('s-colors').children].forEach((b, j) => b.setAttribute('aria-pressed', j === now.pick));
   };
   const show = p => {
@@ -144,7 +177,59 @@
     peek.classList.remove('on');
     if (!dlg.open) dlg.showModal();
   };
+  // טופס הזמנה
+  const order = $('order'), form = $('o-form');
+  let view = 'all', cameFrom = false;
+  const rows = () => {
+    const ps = view === 'all' ? all : all.filter(p => p.colors.some(c => cart[c[0]]));
+    $('o-list').innerHTML = ps.map(p => `<li><h3>${p.name}<small>${p.price} ₪ לצרכן</small></h3>${p.colors.filter(c => view === 'all' || cart[c[0]]).map(c =>
+      `<div class="row"><img src="${src(c[0])}" alt="" loading="lazy" width="64" height="64"><span>${c[1]}</span><div class="q" data-n="${c[0]}"></div></div>`).join('')}</li>`).join('') || '<li class="none">עוד לא נבחרו דגמים. עברו ל״כל הדגמים״ והוסיפו כמויות.</li>';
+    [...$('o-view').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
+    sync();
+  };
+  const openOrder = () => { if (order.open) return; view = total() ? 'mine' : 'all'; rows(); peek.classList.remove('on'); order.showModal(); order.querySelector('.pick').scrollTop = 0; };
+  const closeOrder = () => { if (cameFrom) { cameFrom = false; history.back(); } else { history.replaceState(null, '', '#index'); order.close(); } };
+  document.addEventListener('click', e => { if (e.target.closest('a[href="#order"]')) cameFrom = true; });
+  $('o-close').onclick = closeOrder;
+  order.addEventListener('cancel', e => { e.preventDefault(); closeOrder(); });
+  $('o-view').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; rows(); } };
+  $('o-next').onclick = () => form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
+  $('o-min').textContent = ORDER.min;
+  Object.entries(store('hs-buyer')).forEach(([k, v]) => { if (form.elements[k]) form.elements[k].value = v; });
+  form.addEventListener('input', () => store('hs-buyer', Object.fromEntries(new FormData(form))));
+  form.querySelector('[data-by=wa]').hidden = !ORDER.whatsapp && !!ORDER.email;
+  form.querySelector('[data-by=mail]').hidden = !ORDER.email && !!ORDER.whatsapp;
+  const orderText = () => {
+    const f = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
+    const items = all.map(p => [p, p.colors.filter(c => cart[c[0]])]).filter(([, cs]) => cs.length)
+      .map(([p, cs]) => `• ${p.name}: ${cs.map(c => `${c[1] ? c[1] + ' ' : ''}${cart[c[0]]}`).join(', ')}`);
+    return [`הזמנה חדשה: ${f.biz}`, `איש קשר: ${f.who}`, `טלפון: ${f.tel}`, ...(f.vat ? [`ח.פ./עוסק: ${f.vat}`] : []), `כתובת: ${f.addr}`, ...(f.note ? [`הערות: ${f.note}`] : []), '', ...items, '', `סה״כ: ${total()} זוגות`].join('\n');
+  };
+  form.addEventListener('submit', e => {
+    e.preventDefault();
+    const t = total(), msg = $('o-msg');
+    if (t < ORDER.min) { msg.textContent = `מינימום ההזמנה הוא ${ORDER.min} זוגות, וכרגע נבחרו ${t}.`; return; }
+    const text = orderText(), enc = encodeURIComponent(text);
+    navigator.clipboard?.writeText(text).catch(() => {});
+    if (e.submitter?.dataset.by === 'mail' || form.querySelector('[data-by=wa]').hidden) {
+      // תוכנות מייל חותכות קישורים ארוכים, לכן בהזמנה גדולה הלקוח מדביק את הפירוט
+      const long = enc.length > 1800, body = long ? encodeURIComponent('פירוט ההזמנה הועתק. הדביקו אותו כאן לפני השליחה.') : enc;
+      Object.assign(document.createElement('a'), { href: `mailto:${ORDER.email}?subject=${encodeURIComponent('הזמנת גרביים: ' + form.elements.biz.value.trim())}&body=${body}` }).click();
+      msg.textContent = long ? 'נפתחה הודעת מייל. הדביקו בה את פירוט ההזמנה שהועתק, ולחצו שליחה.' : 'נפתחה הודעת מייל עם ההזמנה. ההזמנה תצא רק אחרי שתלחצו שם שליחה.';
+    } else {
+      open(`https://wa.me/${ORDER.whatsapp.replace(/\D/g, '').replace(/^0/, '972')}?text=${enc}`, '_blank', 'noopener');
+      msg.textContent = 'נפתחה הודעת וואטסאפ עם ההזמנה. ההזמנה תצא רק אחרי שתלחצו שם שליחה.';
+    }
+  });
+  let sure = 0;
+  $('o-clear').onclick = e => {
+    if (!sure) { e.target.textContent = 'לנקות את כל הכמויות? לחצו שוב'; sure = setTimeout(() => { sure = 0; e.target.textContent = 'ניקוי ההזמנה'; }, 4000); return; }
+    clearTimeout(sure); sure = 0; e.target.textContent = 'ניקוי ההזמנה';
+    Object.keys(cart).forEach(n => delete cart[n]); store('hs-order', cart); view = 'all'; $('o-msg').textContent = ''; rows();
+  };
   const route = () => {
+    if (location.hash === '#order') return openOrder();
+    if (order.open) order.close();
     const p = byId[location.hash.slice(1)];
     if (p) show(p); else if (dlg.open) dlg.close();
   };
@@ -156,9 +241,10 @@
   $('s-prev').onclick = () => turn(-1);
   $('s-next').onclick = () => turn(1);
   $('s-colors').onclick = e => { const b = e.target.closest('[data-c]'); if (b && now.pick !== +b.dataset.c) { now.pick = +b.dataset.c; color(); paint(now); } };
-  dlg.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') turn(1); if (e.key === 'ArrowRight') turn(-1); });
+  dlg.addEventListener('keydown', e => { if (e.target.matches('input')) return; if (e.key === 'ArrowLeft') turn(1); if (e.key === 'ArrowRight') turn(-1); });
   const aim = e => { const r = pic.getBoundingClientRect(); $('s-img').style.transformOrigin = `${(e.clientX - r.left) / r.width * 100}% ${(e.clientY - r.top) / r.height * 100}%`; };
   pic.addEventListener('click', e => { aim(e); $('s-img').classList.remove('step'); pic.classList.toggle('z'); });
   pic.addEventListener('pointermove', e => { if (pic.classList.contains('z')) aim(e); });
+  sync();
   route();
 }
