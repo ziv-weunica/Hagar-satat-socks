@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Hagar Satat קטלוג גרביים</title>
+<meta name="claude:search" content="קטלוג גרביים אינטראקטיבי של Hagar Satat בסגנון מגזין אופנה. שער מתחלף, שבעה פרקים צבעוניים, 36 דגמים עם החלפת צבעים, כפולה עם זום לכל דגם, אינדקס עם סינון לפי מחיר ותנאי הזמנה. Animated fashion lookbook and sock catalog in Hebrew.">
+<meta name="description" content="קטלוג הגרביים של Hagar Satat: דגמים וצבעים במבחר הקולקציה.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@11..96,500&family=Assistant:wght@400;600&family=Frank+Ruhl+Libre:wght@300;400;500&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="cover">
+  <h1 dir="ltr" aria-label="Hagar Satat"></h1>
+  <div id="flashes" aria-hidden="true"></div>
+  <div id="legs" aria-hidden="true"></div>
+  <div class="lines">
+    <p class="sub"><b>קטלוג גרביים</b>דגמים וצבעים במבחר הקולקציה</p>
+    <a id="coverline" href="#midi-rib"></a>
+    <div class="dots" role="group" aria-label="החלפת שער"></div>
+  </div>
+</header>
+<nav aria-label="פרקים"><a class="logo" href="#cover">Hagar Satat</a><div class="scroll" id="nav"></div></nav>
+<main id="chapters"></main>
+<section id="index">
+  <h2>כל הקולקציה</h2>
+  <div class="chips" role="group" aria-label="סינון לפי מחיר"></div>
+  <p id="count" aria-live="polite"></p>
+  <ul id="list"></ul>
+  <img id="peek" alt="" aria-hidden="true">
+</section>
+<section id="terms">
+  <img src="cut/60.png" alt="" loading="lazy">
+  <div>
+    <h2>תנאי הזמנה</h2>
+    <dl>
+      <div><dt>מינימום הזמנה</dt><dd>35 <small>זוגות</small></dd></div>
+      <div><dt>משלוח בהזמנה מתחת ל־700 ₪</dt><dd>30 <small>₪</small></dd></div>
+    </dl>
+  </div>
+</section>
+<footer><span>Hagar Satat</span><span>המחירים בקטלוג הם מחיר לצרכן</span><span>צילומי מוצר: Hagar Satat</span></footer>
+
+<dialog id="spread" aria-labelledby="s-name">
+  <button id="s-close" class="arr" aria-label="חזרה לקולקציה"><svg viewBox="0 0 56 12" aria-hidden="true"><path d="M0 6h55M50 1l5 5-5 5"/></svg><span>חזרה</span></button>
+  <div class="pic" id="s-pic"><img id="s-img" alt=""></div>
+  <div class="txt">
+    <a id="s-chap"></a>
+    <h2 id="s-name"></h2>
+    <p id="s-price"></p>
+    <div id="s-colors" role="group" aria-label="צבעים"></div>
+    <div class="turn"><button id="s-prev" class="arr" aria-label="הדגם הקודם"><svg viewBox="0 0 56 12" aria-hidden="true"><path d="M0 6h55M50 1l5 5-5 5"/></svg><span>הקודם</span></button><button id="s-next" class="arr" aria-label="הדגם הבא"><span>הבא</span><svg viewBox="0 0 56 12" aria-hidden="true"><path d="M56 6H1M6 1L1 6l5 5"/></svg></button></div>
+  </div>
+</dialog>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
