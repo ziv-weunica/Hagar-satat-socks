@@ -175,7 +175,7 @@
     $('s-img').removeAttribute('src');
     color();
     peek.classList.remove('on');
-    if (!dlg.open) dlg.showModal();
+    if (!dlg.open) { dlg.showModal(); dlg.focus(); }
   };
   // טופס הזמנה
   const order = $('order'), form = $('o-form');
@@ -187,7 +187,7 @@
     [...$('o-view').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
     sync();
   };
-  const openOrder = () => { if (order.open) return; view = total() ? 'mine' : 'all'; rows(); peek.classList.remove('on'); order.showModal(); order.querySelector('.pick').scrollTop = 0; };
+  const openOrder = () => { if (order.open) return; view = total() ? 'mine' : 'all'; rows(); peek.classList.remove('on'); order.showModal(); order.focus(); order.querySelector('.pick').scrollTop = 0; };
   const closeOrder = () => { if (cameFrom) { cameFrom = false; history.back(); } else { history.replaceState(null, '', '#index'); order.close(); } };
   document.addEventListener('click', e => { if (e.target.closest('a[href="#order"]')) cameFrom = true; });
   $('o-close').onclick = closeOrder;
@@ -235,6 +235,7 @@
   };
   const turn = d => location.replace('#' + all[(all.indexOf(now) + d + all.length) % all.length].id);
   addEventListener('hashchange', route);
+  addEventListener("touchstart", () => {}, { passive: true }); // iOS shows :active only with a touch listener
   const leave = () => { if (byId[location.hash.slice(1)]) history.replaceState(null, '', '#' + now.ch.id); dlg.close(); };
   dlg.addEventListener('cancel', e => { e.preventDefault(); leave(); });
   $('s-close').onclick = leave;
