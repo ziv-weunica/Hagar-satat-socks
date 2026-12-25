@@ -164,7 +164,7 @@ body:has(dialog[open]){overflow:hidden}
 .send{display:flex;flex-wrap:wrap;gap:10px}
 .send button{flex:1 1 180px;min-height:54px;border:1px solid;font:400 22px/1 var(--serif)}
 .send button[data-by=wa],.send button:only-child{background:#5c1022;color:#f0d3b0}
-.send [hidden]{display:none}
+.send button:disabled{opacity:.6;cursor:wait}
 #o-msg:empty{display:none}#o-msg{font-weight:600;font-size:18px;padding:14px 16px;border:1px solid;outline:0}#o-msg.bad{background:#b3122a;border-color:#b3122a;color:#fff}
 #o-clear{justify-self:start;text-decoration:underline;text-underline-offset:5px}
 

@@ -227,10 +227,35 @@
     e.preventDefault();
     say(`ההזמנה לא נשלחה. המינימום הוא ${ORDER.min} זוגות, ${t === 0 ? 'ועדיין לא נבחרו זוגות' : t === 1 ? 'וכרגע נבחר זוג אחד' : `וכרגע נבחרו ${t}`}. ${left === 1 ? 'חסר עוד זוג אחד' : `חסרים עוד ${left} זוגות`}.`, true);
   });
+  // שליחה דרך השרת. ניסיון חוזר של אותה הזמנה שומר על אותו מספר, כדי שלא יישלחו שני מיילים
+  let last = {}, busy = false;
+  const picked = () => all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: p.name, color: c[1], qty: cart[c[0]] })));
+  const send = async btn => {
+    if (busy) return;
+    const f = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
+    const data = { ...f, items: picked() };
+    const key = JSON.stringify(data);
+    if (last.key !== key) last = { key, id: new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 1e5)).padStart(5, '0') };
+    const { id } = last, label = btn.textContent, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 40000);
+    busy = true; btn.disabled = true; btn.textContent = 'שולח…'; say('שולחים את ההזמנה, רק רגע.');
+    try {
+      // בלי כותרת Content-Type, כי Apps Script לא עונה לבקשת preflight
+      const r = await fetch(ORDER.send, { method: 'POST', body: JSON.stringify({ ...data, id }), signal: stop.signal });
+      if (!(await r.json()).ok) throw new Error();
+      last = {};
+      if (key === JSON.stringify({ ...data, items: picked() })) {
+        Object.keys(cart).forEach(n => delete cart[n]); store('hs-order', cart); view = 'all'; rows();
+      }
+      say(`ההזמנה נשלחה בהצלחה. מספר ההזמנה: ${id}. נחזור אליכם לאישור.`);
+    } catch {
+      say('לא התקבל אישור שההזמנה נשלחה. הכמויות נשמרו: נסו שוב, או שלחו בוואטסאפ.', true);
+    } finally { clearTimeout(timer); busy = false; btn.disabled = false; btn.textContent = label; }
+  };
   form.addEventListener('submit', e => {
     e.preventDefault();
     if (total() < ORDER.min) return;
     const mail = e.submitter?.dataset.by === 'mail';
+    if (mail && ORDER.send) return send(e.submitter);
     // קישור מייל מעביר טקסט פשוט בלי הגדרת כיוון, לכן כל שורה נעטפת בסימני יוניקוד סמויים של ימין לשמאל
     const rtl = s => s.split('\n').map(l => l && `\u202B${l}\u202C`).join('\n');
     const text = mail ? rtl(orderText()) : orderText(), enc = encodeURIComponent(text);
