@@ -1,13 +1,12 @@
 // נתוני הקטלוג. לעדכון מחיר או שם: ערכו כאן בלבד.
 // דגם: [מזהה, שם, מחיר, [[תמונה, צבע, גוון, גוון שני?], ...], הרכב בד]
 // לאן נשלחות הזמנות: מספר וואטסאפ (למשל '050-1234567'). min = מינימום זוגות להזמנה
-// send = כתובת ה־Web app של Google Apps Script ששולח את המייל. ריק = נפתחת הודעה בתוכנת המייל של הלקוח
-const ORDER = { whatsapp: '0507441670', send: '', min: 35 };
+// send = כתובת ה־Web app של Google Apps Script ששולח את ההזמנה במייל. כתובות המייל של הסוכנות מוגדרות שם
+const ORDER = { whatsapp: '0507441670', send: 'https://script.google.com/macros/s/AKfycbzq4VHguckD1Rt_KVTXwDswCS7zcjb4K2cKQV0cORng2gjta50pThCSWUtMkph7YIVj/exec', min: 35 };
 // סוכנות המכירות. הקישור של כל אחת: כתובת האתר ואחריה ?utm_source= והמזהה, למשל ?utm_source=ayelet
-// הזמנה במייל נשלחת לסוכנת שנבחרה, עם העתק לאחרות
 const AGENTS = [
-  { id: 'ayelet', name: 'איילת', email: 'ayeletgolanj@gmail.com' },
-  { id: 'efrat', name: 'אפרת', email: 'azgolan@gmail.com' } // כתובת זמנית לבדיקות
+  { id: 'ayelet', name: 'איילת' },
+  { id: 'efrat', name: 'אפרת' }
 ];
 const CHAPTERS = [
   { id: 'knee', name: 'ברך', cut: 33, bg: '#9e1b2d', ink: '#fbe9dc', from: 'top', items: [

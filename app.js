@@ -254,21 +254,9 @@
   form.addEventListener('submit', e => {
     e.preventDefault();
     if (total() < ORDER.min) return;
-    const mail = e.submitter?.dataset.by === 'mail';
-    if (mail && ORDER.send) return send(e.submitter);
-    // קישור מייל מעביר טקסט פשוט בלי הגדרת כיוון, לכן כל שורה נעטפת בסימני יוניקוד סמויים של ימין לשמאל
-    const rtl = s => s.split('\n').map(l => l && `\u202B${l}\u202C`).join('\n');
-    const text = mail ? rtl(orderText()) : orderText(), enc = encodeURIComponent(text);
-    navigator.clipboard?.writeText(text).catch(() => {});
-    if (mail) {
-      // תוכנות מייל חותכות קישורים ארוכים, לכן בהזמנה גדולה הלקוח מדביק את הפירוט
-      const long = enc.length > 1800, body = long ? encodeURIComponent(rtl('פירוט ההזמנה הועתק. הדביקו אותו כאן לפני השליחה.')) : enc;
-      Object.assign(document.createElement('a'), { href: `mailto:${agent().email}?cc=${AGENTS.filter(a => a !== agent()).map(a => a.email).join(',')}&subject=${encodeURIComponent('הזמנת גרביים: ' + form.elements.biz.value.trim())}&body=${body}` }).click();
-      say(long ? 'ההזמנה עוד לא נשלחה. נפתחה הודעת מייל: הדביקו בה את פירוט ההזמנה שהועתק, ולחצו שם שליחה.' : 'ההזמנה עוד לא נשלחה. נפתחה הודעת מייל עם ההזמנה, ויש ללחוץ שם שליחה. לא נפתחה הודעה? שלחו בוואטסאפ.');
-    } else {
-      open(`https://wa.me/${ORDER.whatsapp.replace(/\D/g, '').replace(/^0/, '972')}?text=${enc}`, '_blank', 'noopener');
-      say('ההזמנה עוד לא נשלחה. נפתחה הודעת וואטסאפ עם ההזמנה, ויש ללחוץ שם שליחה.');
-    }
+    if (e.submitter?.dataset.by === 'mail') return send(e.submitter);
+    open(`https://wa.me/${ORDER.whatsapp.replace(/\D/g, '').replace(/^0/, '972')}?text=${encodeURIComponent(orderText())}`, '_blank', 'noopener');
+    say('ההזמנה עוד לא נשלחה. נפתחה הודעת וואטסאפ עם ההזמנה, ויש ללחוץ שם שליחה.');
   });
   let sure = 0;
   $('o-clear').onclick = e => {
