@@ -213,7 +213,7 @@
     const t = total(), left = ORDER.min - t;
     if (!e.target.closest('button')) return;
     if (left <= 0) {
-      const gaps = [...form.elements].filter(x => x.name && !x.checkValidity()).map(x => x.name === 'tel' && x.value ? 'טלפון תקין' : x.closest('label').firstChild.textContent.trim());
+      const gaps = [...form.elements].filter(x => x.name && (!x.checkValidity() || (x.required && !x.value.trim()))).map(x => x.name === 'tel' && x.value ? 'טלפון תקין' : x.closest('label').firstChild.textContent.trim());
       if (gaps.length) { e.preventDefault(); say(`ההזמנה לא נשלחה. חסרים פרטים: ${gaps.join(', ')}.`); }
       return;
     }
