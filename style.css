@@ -237,3 +237,4 @@ body:has(dialog[open]){overflow:hidden}
 #o-list h3 small{text-align:left}.row em{display:block;font-style:normal;font-weight:600}
 .money{grid-column:1/-1;margin:0;display:block}.money div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid}.money dt,.money dd{margin:0;font:400 17px/1.3 Assistant,sans-serif}.money div:last-child :is(dt,dd){font-weight:700;font-size:21px}
 .must{grid-column:1/-1;margin:0;padding:14px 34px 14px 16px;list-style:decimal;background:#5c1022;color:#fbe9dc;font-size:18px;line-height:1.4;font-weight:600}.must li+li{margin-top:6px}
+#testing{position:fixed;z-index:9;top:84px;left:12px;margin:0;padding:10px 16px;background:#f2b632;color:#33191a;font-weight:600}#testing a{color:inherit;margin-inline-start:10px;text-decoration:underline}

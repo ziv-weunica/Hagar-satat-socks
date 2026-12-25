@@ -81,21 +81,26 @@
     $('o-left').textContent = left > 1 ? `חסרים עוד ${left} זוגות למינימום` : left === 1 ? 'חסר עוד זוג אחד למינימום' : 'הגעתם למינימום ההזמנה';
   };
   // מדידה אנונימית: מספר אקראי של הדפדפן, בלי פרטים אישיים. תקלה כאן לא משפיעה על האתר או על ההזמנה
-  // קישור עם ?stats=off מכבה את המדידה במכשיר הזה, ו־?stats=on מחזיר אותה
+  // קישור עם ?stats=test מסמן את המכשיר כבודק, ?stats=off מכבה את המדידה בו, ו־?stats=on מחזיר למצב רגיל
   const track = (() => {
     const off = () => {};
     try {
       const ask = new URLSearchParams(location.search), sw = ask.get('stats'), me = store('hs-visit');
-      if (sw === 'off' || sw === 'on') me.off = sw === 'off';
+      if (['on', 'off', 'test'].includes(sw)) {
+        me.off = sw === 'off'; me.test = sw === 'test';
+        // מסירים מהכתובת, כדי שלא יעתיקו ללקוח קישור במצב בדיקה
+        ask.delete('stats'); history.replaceState(null, '', location.pathname + (ask.size ? '?' + ask : '') + location.hash);
+      }
       const from = (ask.get('utm_source') || '').trim().toLowerCase();
       if (AGENTS.some(a => a.id === from)) me.src = from;
       me.u ||= [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
       store('hs-visit', me);
+      if (me.test) document.body.insertAdjacentHTML('beforeend', '<p id="testing">מצב בדיקה <a href="?stats=on">יציאה</a></p>');
       if (me.off || !ORDER.stats || location.origin !== 'https://ziv-weunica.github.io') return off;
       const seen = new Set(); let queue = [], timer = 0;
       const flush = order => {
         clearTimeout(timer); timer = 0; if (!queue.length && !order) return;
-        const body = JSON.stringify({ u: me.u, src: me.src || '', events: queue.splice(0, 60), order });
+        const body = JSON.stringify({ u: me.u, src: me.src || '', test: me.test || undefined, events: queue.splice(0, 60), order });
         fetch(ORDER.stats, { method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: body.length < 60000, body }).catch(off);
       };
       addEventListener('pagehide', () => flush()); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
