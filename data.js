@@ -1,8 +1,8 @@
 // נתוני הקטלוג. לעדכון מחיר או שם: ערכו כאן בלבד.
 // דגם: [מזהה, שם, מחיר, [[תמונה, צבע, גוון, גוון שני?], ...], הרכב בד]
-// לאן נשלחות הזמנות: מספר וואטסאפ (למשל '050-1234567'). min = מינימום זוגות להזמנה
+// טופס ההזמנה. min = מינימום זוגות להזמנה
 // send = כתובת ה־Web app של Google Apps Script ששולח את ההזמנה במייל. כתובות המייל של הסוכנות מוגדרות שם
-const ORDER = { whatsapp: '0507441670', send: 'https://script.google.com/macros/s/AKfycbzq4VHguckD1Rt_KVTXwDswCS7zcjb4K2cKQV0cORng2gjta50pThCSWUtMkph7YIVj/exec', min: 35 };
+const ORDER = { send: 'https://script.google.com/macros/s/AKfycbzq4VHguckD1Rt_KVTXwDswCS7zcjb4K2cKQV0cORng2gjta50pThCSWUtMkph7YIVj/exec', min: 35 };
 // סוכנות המכירות. הקישור של כל אחת: כתובת האתר ואחריה ?utm_source= והמזהה, למשל ?utm_source=ayelet
 const AGENTS = [
   { id: 'ayelet', name: 'איילת' },

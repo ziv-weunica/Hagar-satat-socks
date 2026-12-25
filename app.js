@@ -188,11 +188,11 @@
     [...$('o-view').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
     sync();
   };
-  const openOrder = () => { if (order.open) return; view = total() ? 'mine' : 'all'; rows(); peek.classList.remove('on'); order.showModal(); order.focus(); order.querySelector('.pick').scrollTop = 0; };
+  const openOrder = () => { if (order.open) return; if (!busy) wait.hidden = true; view = total() ? 'mine' : 'all'; rows(); peek.classList.remove('on'); order.showModal(); order.focus(); order.querySelector('.pick').scrollTop = 0; };
   const closeOrder = () => { if (cameFrom) { cameFrom = false; history.back(); } else { history.replaceState(null, '', '#index'); order.close(); } };
   document.addEventListener('click', e => { if (e.target.closest('a[href="#order"]')) cameFrom = true; });
   $('o-close').onclick = closeOrder;
-  order.addEventListener('cancel', e => { e.preventDefault(); closeOrder(); });
+  order.addEventListener('cancel', e => { e.preventDefault(); if (busy) return; if (!wait.hidden) $('o-done').click(); else closeOrder(); });
   $('o-view').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; rows(); } };
   $('o-next').onclick = () => form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   $('o-min').textContent = ORDER.min;
@@ -203,16 +203,9 @@
   // הסוכנת מגיעה מהקישור (utm_source) ונשמרת גם לביקור הבא. הלקוח יכול לשנות אותה בטופס
   const utm = (new URLSearchParams(location.search).get('utm_source') || '').trim().toLowerCase();
   if (AGENTS.some(a => a.id === utm)) { form.elements.agent.value = utm; saveBuyer(); }
-  const agent = () => AGENTS.find(a => a.id === form.elements.agent.value);
-  const orderText = () => {
-    const f = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
-    const items = all.map(p => [p, p.colors.filter(c => cart[c[0]])]).filter(([, cs]) => cs.length)
-      .map(([p, cs]) => `• ${p.name}: ${cs.map(c => `${c[1] ? c[1] + ' ' : ''}${cart[c[0]]}`).join(', ')}`);
-    return [`הזמנה חדשה: ${f.biz}`, `סוכנת: ${agent().name}`, `איש קשר: ${f.who}`, `טלפון: ${f.tel}`, ...(f.vat ? [`ח.פ./עוסק: ${f.vat}`] : []), `כתובת: ${f.addr}`, ...(f.note ? [`הערות: ${f.note}`] : []), '', ...items, '', `סה״כ: ${total()} זוגות`].join('\n');
-  };
   const msg = $('o-msg');
-  const say = (text, bad) => {
-    msg.textContent = text; msg.classList.toggle('bad', !!bad);
+  const say = text => {
+    msg.textContent = text;
     msg.focus({ preventScroll: true }); msg.scrollIntoView({ block: 'center', behavior: 'instant' });
   };
   // המינימום נבדק עוד לפני שדות החובה, כדי שהלקוח ידע מיד למה ההזמנה לא יוצאת
@@ -221,43 +214,46 @@
     if (!e.target.closest('button')) return;
     if (left <= 0) {
       const gaps = [...form.elements].filter(x => x.name && !x.checkValidity()).map(x => x.name === 'tel' && x.value ? 'טלפון תקין' : x.closest('label').firstChild.textContent.trim());
-      if (gaps.length) { e.preventDefault(); say(`ההזמנה לא נשלחה. חסרים פרטים: ${gaps.join(', ')}.`, true); }
+      if (gaps.length) { e.preventDefault(); say(`ההזמנה לא נשלחה. חסרים פרטים: ${gaps.join(', ')}.`); }
       return;
     }
     e.preventDefault();
-    say(`ההזמנה לא נשלחה. המינימום הוא ${ORDER.min} זוגות, ${t === 0 ? 'ועדיין לא נבחרו זוגות' : t === 1 ? 'וכרגע נבחר זוג אחד' : `וכרגע נבחרו ${t}`}. ${left === 1 ? 'חסר עוד זוג אחד' : `חסרים עוד ${left} זוגות`}.`, true);
+    say(`ההזמנה לא נשלחה. המינימום הוא ${ORDER.min} זוגות, ${t === 0 ? 'ועדיין לא נבחרו זוגות' : t === 1 ? 'וכרגע נבחר זוג אחד' : `וכרגע נבחרו ${t}`}. ${left === 1 ? 'חסר עוד זוג אחד' : `חסרים עוד ${left} זוגות`}.`);
   });
-  // שליחה דרך השרת. ניסיון חוזר של אותה הזמנה שומר על אותו מספר, כדי שלא יישלחו שני מיילים
+  // מסך השליחה: גרב שנסרגת שורה אחר שורה עד שמגיעה תשובה. בהצלחה מצטרפת אליה הגרב השנייה
+  const wait = $('o-send'), yarn = ['#f0d3b0', '#f0d3b0', '#cf1020', '#f7c1cb', '#f7c1cb', '#f2b632', '#cf1020', '#7fb0bd', '#7fb0bd', '#f7c1cb', '#cf1020', '#f0d3b0', '#f0d3b0', '#cf1020', '#cf1020'];
+  const foot = 'M72 8H138V128C138 143 147 150 147 166C147 187 130 194 110 199L54 215C30 221 12 208 14 190C16 175 28 169 42 162L58 153C69 147 72 139 72 126Z';
+  const sock = k => `<g class="sock s${k}"><g clip-path="url(#sock)">${yarn.map((c, i) => `<rect class="k" style="--i:${i}" x="0" y="${8 + i * 14}" width="160" height="14.5" fill="${c}"/>`).join('')}<rect width="160" height="236" fill="url(#knit)"/></g><path d="${foot}" fill="none" stroke="currentColor" stroke-width="1.6"/></g>`;
+  wait.querySelector('svg').innerHTML = `<defs><clipPath id="sock"><path d="${foot}"/></clipPath><pattern id="knit" width="9" height="14" y="8" patternUnits="userSpaceOnUse"><path d="M0 1L4.5 11L9 1" fill="none" stroke="#5c1022" stroke-opacity=".38" stroke-width="1.5"/></pattern></defs>${sock(1)}${sock(2)}<g class="needles"><path d="M112 34L226 -6M208 34L94 -6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><circle cx="226" cy="-6" r="4.5" fill="currentColor"/><circle cx="94" cy="-6" r="4.5" fill="currentColor"/></g>`;
+  const stage = (state, title, more) => {
+    wait.hidden = false; wait.className = state; $('o-sent').textContent = title; $('o-more').textContent = more;
+    $('o-done').textContent = state === 'ok' ? 'חזרה לקטלוג' : 'חזרה לטופס'; $('o-sent').focus();
+  };
+  // ניסיון חוזר של אותה הזמנה שומר על אותו מספר, כדי שלא יישלחו שני מיילים
   let last = {}, busy = false;
-  const picked = () => all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: p.name, color: c[1], qty: cart[c[0]] })));
-  const send = async btn => {
+  const send = async () => {
     if (busy) return;
-    const f = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
-    const data = { ...f, items: picked() };
+    const data = { ...Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()])),
+      items: all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: p.name, color: c[1], qty: cart[c[0]] }))) };
     const key = JSON.stringify(data);
     if (last.key !== key) last = { key, id: new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 1e5)).padStart(5, '0') };
-    const { id } = last, label = btn.textContent, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 40000);
-    busy = true; btn.disabled = true; btn.textContent = 'שולח…'; say('שולחים את ההזמנה, רק רגע.');
+    const { id } = last, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 40000);
+    busy = true; msg.textContent = ''; stage('knit', 'שולחים את ההזמנה', 'רק רגע, לא לסגור את הדף.');
+    const row = new Promise(r => setTimeout(r, calm ? 0 : 2300)); // לפחות גרב אחת שלמה, כדי שהאנימציה לא תיקטע
     try {
       // בלי כותרת Content-Type, כי Apps Script לא עונה לבקשת preflight
       const r = await fetch(ORDER.send, { method: 'POST', body: JSON.stringify({ ...data, id }), signal: stop.signal });
       if (!(await r.json()).ok) throw new Error();
-      last = {};
-      if (key === JSON.stringify({ ...data, items: picked() })) {
-        Object.keys(cart).forEach(n => delete cart[n]); store('hs-order', cart); view = 'all'; rows();
-      }
-      say(`ההזמנה נשלחה בהצלחה. מספר ההזמנה: ${id}. נחזור אליכם לאישור.`);
+      last = {}; Object.keys(cart).forEach(n => delete cart[n]); store('hs-order', cart);
+      await row; view = 'all'; rows();
+      stage('ok', 'ההזמנה נשלחה', `מספר ההזמנה: ${id}. נחזור אליכם לאישור.`);
     } catch {
-      say('לא התקבל אישור שההזמנה נשלחה. הכמויות נשמרו: נסו שוב, או שלחו בוואטסאפ.', true);
-    } finally { clearTimeout(timer); busy = false; btn.disabled = false; btn.textContent = label; }
+      await row; stage('fail', 'ההזמנה לא אושרה', 'לא התקבל אישור שההזמנה נשלחה. הפרטים והכמויות נשמרו, ואפשר לנסות שוב.');
+    } finally { clearTimeout(timer); busy = false; }
   };
-  form.addEventListener('submit', e => {
-    e.preventDefault();
-    if (total() < ORDER.min) return;
-    if (e.submitter?.dataset.by === 'mail') return send(e.submitter);
-    open(`https://wa.me/${ORDER.whatsapp.replace(/\D/g, '').replace(/^0/, '972')}?text=${encodeURIComponent(orderText())}`, '_blank', 'noopener');
-    say('ההזמנה עוד לא נשלחה. נפתחה הודעת וואטסאפ עם ההזמנה, ויש ללחוץ שם שליחה.');
-  });
+  $('o-again').onclick = send;
+  $('o-done').onclick = () => { const ok = wait.className === 'ok'; wait.hidden = true; if (ok) closeOrder(); else form.querySelector('.send button').focus(); };
+  form.addEventListener('submit', e => { e.preventDefault(); if (total() >= ORDER.min) send(); });
   let sure = 0;
   $('o-clear').onclick = e => {
     if (!sure) { e.target.textContent = 'לנקות את כל הכמויות? לחצו שוב'; sure = setTimeout(() => { sure = 0; e.target.textContent = 'ניקוי ההזמנה'; }, 4000); return; }

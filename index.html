@@ -78,9 +78,15 @@
     <label class="w">הערות (לא חובה)<textarea name="note" rows="2"></textarea></label>
     <p class="w fine">המחיר הסיטונאי יימסר באישור ההזמנה. משלוח בהזמנה מתחת ל־700 ₪: 30 ₪.</p>
     <p class="w" id="o-msg" role="alert" tabindex="-1"></p>
-    <div class="w send"><button data-by="wa">שליחה בוואטסאפ</button><button data-by="mail">שליחה במייל</button></div>
+    <div class="w send"><button>שליחת הזמנה</button></div>
     <button type="button" class="w" id="o-clear">ניקוי ההזמנה</button>
   </form>
+  <div id="o-send" hidden>
+    <svg viewBox="0 0 320 236" aria-hidden="true"></svg>
+    <h2 id="o-sent" tabindex="-1" aria-describedby="o-more"></h2>
+    <p id="o-more"></p>
+    <div class="send"><button type="button" id="o-again">ניסיון נוסף</button><button type="button" id="o-done"></button></div>
+  </div>
 </dialog>
 <script src="data.js"></script>
 <script src="app.js"></script>
