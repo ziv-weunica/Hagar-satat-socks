@@ -196,15 +196,19 @@
   $('o-view').onclick = e => { const b = e.target.closest('button'); if (b) { view = b.dataset.v; rows(); } };
   $('o-next').onclick = () => form.scrollIntoView({ behavior: calm ? 'auto' : 'smooth' });
   $('o-min').textContent = ORDER.min;
+  form.elements.agent.innerHTML = '<option value="">בחירה מהרשימה</option>' + AGENTS.map(a => `<option value="${a.id}">${a.name}</option>`).join('');
   Object.entries(store('hs-buyer')).forEach(([k, v]) => { if (form.elements[k]) form.elements[k].value = v; });
-  form.addEventListener('input', () => store('hs-buyer', Object.fromEntries(new FormData(form))));
-  form.querySelector('[data-by=wa]').hidden = !ORDER.whatsapp && !!ORDER.email;
-  form.querySelector('[data-by=mail]').hidden = !ORDER.email && !!ORDER.whatsapp;
+  const saveBuyer = () => store('hs-buyer', Object.fromEntries(new FormData(form)));
+  form.addEventListener('input', saveBuyer);
+  // הסוכנת מגיעה מהקישור (utm_source) ונשמרת גם לביקור הבא. הלקוח יכול לשנות אותה בטופס
+  const utm = (new URLSearchParams(location.search).get('utm_source') || '').trim().toLowerCase();
+  if (AGENTS.some(a => a.id === utm)) { form.elements.agent.value = utm; saveBuyer(); }
+  const agent = () => AGENTS.find(a => a.id === form.elements.agent.value);
   const orderText = () => {
     const f = Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()]));
     const items = all.map(p => [p, p.colors.filter(c => cart[c[0]])]).filter(([, cs]) => cs.length)
       .map(([p, cs]) => `• ${p.name}: ${cs.map(c => `${c[1] ? c[1] + ' ' : ''}${cart[c[0]]}`).join(', ')}`);
-    return [`הזמנה חדשה: ${f.biz}`, `איש קשר: ${f.who}`, `טלפון: ${f.tel}`, ...(f.vat ? [`ח.פ./עוסק: ${f.vat}`] : []), `כתובת: ${f.addr}`, ...(f.note ? [`הערות: ${f.note}`] : []), '', ...items, '', `סה״כ: ${total()} זוגות`].join('\n');
+    return [`הזמנה חדשה: ${f.biz}`, `סוכנת: ${agent().name}`, `איש קשר: ${f.who}`, `טלפון: ${f.tel}`, ...(f.vat ? [`ח.פ./עוסק: ${f.vat}`] : []), `כתובת: ${f.addr}`, ...(f.note ? [`הערות: ${f.note}`] : []), '', ...items, '', `סה״כ: ${total()} זוגות`].join('\n');
   };
   form.addEventListener('submit', e => {
     e.preventDefault();
@@ -212,10 +216,10 @@
     if (t < ORDER.min) { msg.textContent = `מינימום ההזמנה הוא ${ORDER.min} זוגות, וכרגע נבחרו ${t}.`; return; }
     const text = orderText(), enc = encodeURIComponent(text);
     navigator.clipboard?.writeText(text).catch(() => {});
-    if (e.submitter?.dataset.by === 'mail' || form.querySelector('[data-by=wa]').hidden) {
+    if (e.submitter?.dataset.by === 'mail') {
       // תוכנות מייל חותכות קישורים ארוכים, לכן בהזמנה גדולה הלקוח מדביק את הפירוט
       const long = enc.length > 1800, body = long ? encodeURIComponent('פירוט ההזמנה הועתק. הדביקו אותו כאן לפני השליחה.') : enc;
-      Object.assign(document.createElement('a'), { href: `mailto:${ORDER.email}?subject=${encodeURIComponent('הזמנת גרביים: ' + form.elements.biz.value.trim())}&body=${body}` }).click();
+      Object.assign(document.createElement('a'), { href: `mailto:${agent().email}?cc=${AGENTS.filter(a => a !== agent()).map(a => a.email).join(',')}&subject=${encodeURIComponent('הזמנת גרביים: ' + form.elements.biz.value.trim())}&body=${body}` }).click();
       msg.textContent = long ? 'נפתחה הודעת מייל. הדביקו בה את פירוט ההזמנה שהועתק, ולחצו שליחה.' : 'נפתחה הודעת מייל עם ההזמנה. ההזמנה תצא רק אחרי שתלחצו שם שליחה.';
     } else {
       open(`https://wa.me/${ORDER.whatsapp.replace(/\D/g, '').replace(/^0/, '972')}?text=${enc}`, '_blank', 'noopener');
