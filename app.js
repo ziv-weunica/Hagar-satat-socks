@@ -72,7 +72,33 @@
     $('o-bar').style.transform = `scaleX(${Math.min(1, t / ORDER.min)})`;
     $('o-left').textContent = left > 1 ? `חסרים עוד ${left} זוגות למינימום` : left === 1 ? 'חסר עוד זוג אחד למינימום' : 'הגעתם למינימום ההזמנה';
   };
-  const setQty = (n, v) => { v = Math.max(0, Math.min(9999, Math.floor(v) || 0)); if (v) cart[n] = v; else delete cart[n]; store('hs-order', cart); $('o-msg').textContent = ''; sync(); };
+  // מדידה אנונימית: מספר אקראי של הדפדפן, בלי פרטים אישיים. תקלה כאן לא משפיעה על האתר או על ההזמנה
+  // קישור עם ?stats=off מכבה את המדידה במכשיר הזה, ו־?stats=on מחזיר אותה
+  const track = (() => {
+    const off = () => {};
+    try {
+      const ask = new URLSearchParams(location.search), sw = ask.get('stats'), me = store('hs-visit');
+      if (sw === 'off' || sw === 'on') me.off = sw === 'off';
+      const from = (ask.get('utm_source') || '').trim().toLowerCase();
+      if (AGENTS.some(a => a.id === from)) me.src = from;
+      me.u ||= [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+      store('hs-visit', me);
+      if (me.off || !ORDER.stats || location.origin !== 'https://ziv-weunica.github.io') return off;
+      const seen = new Set(); let queue = [], timer = 0;
+      const flush = order => {
+        clearTimeout(timer); timer = 0; if (!queue.length && !order) return;
+        const body = JSON.stringify({ u: me.u, src: me.src || '', events: queue.splice(0, 60), order });
+        fetch(ORDER.stats, { method: 'POST', mode: 'no-cors', credentials: 'omit', keepalive: body.length < 60000, body }).catch(off);
+      };
+      addEventListener('pagehide', () => flush()); document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
+      return (kind, p = '', order) => { try {
+        if (!seen.has(kind + p)) { if (kind !== 'low') seen.add(kind + p); queue.push([kind, p]); }
+        if (order) flush(order); else timer ||= setTimeout(flush, 2500);
+      } catch {} };
+    } catch { return off; }
+  })();
+  track('in');
+  const setQty = (n, v) => { v = Math.max(0, Math.min(9999, Math.floor(v) || 0)); if (v) cart[n] = v; else delete cart[n]; if (v) track('start'); store('hs-order', cart); $('o-msg').textContent = ''; sync(); };
   document.addEventListener('click', e => {
     const b = e.target.closest('.q [data-d]'); if (!b) return;
     const q = b.parentNode, n = q.dataset.n;
@@ -167,7 +193,7 @@
     [...$('s-colors').children].forEach((b, j) => b.setAttribute('aria-pressed', j === now.pick));
   };
   const show = p => {
-    now = p;
+    now = p; track('view', p.id);
     $('s-chap').textContent = `פרק ${p.ch.name}`; $('s-chap').href = '#' + p.ch.id;
     $('s-name').textContent = p.name;
     $('s-price').innerHTML = `<b>${p.price} ₪</b>מחיר לצרכן`;
@@ -217,7 +243,7 @@
       if (gaps.length) { e.preventDefault(); say(`ההזמנה לא נשלחה. חסרים פרטים: ${gaps.join(', ')}.`); }
       return;
     }
-    e.preventDefault();
+    e.preventDefault(); if (t) track('low');
     say(`ההזמנה לא נשלחה. המינימום הוא ${ORDER.min} זוגות, ${t === 0 ? 'ועדיין לא נבחרו זוגות' : t === 1 ? 'וכרגע נבחר זוג אחד' : `וכרגע נבחרו ${t}`}. ${left === 1 ? 'חסר עוד זוג אחד' : `חסרים עוד ${left} זוגות`}.`);
   });
   // מסך השליחה: גרב שנסרגת שורה אחר שורה עד שמגיעה תשובה. בהצלחה מצטרפת אליה הגרב השנייה
@@ -244,6 +270,9 @@
       // בלי כותרת Content-Type, כי Apps Script לא עונה לבקשת preflight
       const r = await fetch(ORDER.send, { method: 'POST', body: JSON.stringify({ ...data, id }), signal: stop.signal });
       if (!(await r.json()).ok) throw new Error();
+      const lines = all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ id: p.id, color: c[1], qty: cart[c[0]] })));
+      new Set(lines.map(x => x.id)).forEach(p => track('buy', p));
+      track('buy-done', '', { id, agent: data.agent, biz: data.biz, vat: data.vat, items: lines });
       last = {}; Object.keys(cart).forEach(n => delete cart[n]); store('hs-order', cart);
       await row; view = 'all'; rows();
       stage('ok', 'ההזמנה נשלחה', `מספר ההזמנה: ${id}. נחזור אליכם לאישור.`);
