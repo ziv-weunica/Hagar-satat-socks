@@ -42,7 +42,7 @@
     <a class="cta" href="#order">לטופס ההזמנה</a>
   </div>
 </section>
-<footer><span>Hagar Satat</span><span>המחירים בקטלוג הם מחיר לצרכן</span><span>צילומי מוצר: Hagar Satat</span><span>האתר אוסף נתוני שימוש אנונימיים לשיפור הקטלוג</span></footer>
+<footer><span>Hagar Satat</span><span>בכל דגם מופיעים מחיר סיטונאי ומחיר לצרכן</span><span>צילומי מוצר: Hagar Satat</span><span>האתר אוסף נתוני שימוש אנונימיים לשיפור הקטלוג</span></footer>
 
 <dialog id="spread" tabindex="-1" aria-labelledby="s-name">
   <button id="s-close" class="arr" aria-label="חזרה לקולקציה"><svg viewBox="0 0 56 12" aria-hidden="true"><path d="M0 6h55M50 1l5 5-5 5"/></svg><span>חזרה</span></button>
@@ -63,12 +63,13 @@
     <h2 id="o-title">הזמנה</h2>
     <div class="chips" id="o-view" role="group" aria-label="תצוגה"><button data-v="all">כל הדגמים</button><button data-v="mine">מה שבחרתי</button></div>
     <ul id="o-list"></ul>
-    <button id="o-next"><span><span data-total>0</span> זוגות</span><span>לפרטים ולשליחה</span></button>
+    <button id="o-next"><span><span data-total>0</span> זוגות</span><span data-goods></span><span>לשליחה</span></button>
   </div>
   <form id="o-form">
     <p class="sum"><b data-total>0</b><span>מתוך מינימום <span id="o-min"></span> זוגות</span></p>
     <div class="bar" aria-hidden="true"><i id="o-bar"></i></div>
     <p id="o-left" aria-live="polite"></p>
+    <dl class="money"><div><dt>סכום לפי מחיר סיטונאי</dt><dd id="o-goods"></dd></div><div><dt>משלוח</dt><dd id="o-ship"></dd></div><div><dt>סה״כ להזמנה</dt><dd id="o-pay"></dd></div></dl>
     <label class="w">סוכנת המכירות<select name="agent" required></select></label>
     <label>שם העסק<input name="biz" required autocomplete="organization"></label>
     <label>איש או אשת קשר<input name="who" required autocomplete="name"></label>
@@ -76,7 +77,7 @@
     <label>ח.פ. או עוסק (לא חובה)<input name="vat" inputmode="numeric" dir="ltr"></label>
     <label class="w">כתובת למשלוח<input name="addr" required autocomplete="street-address"></label>
     <label class="w">הערות (לא חובה)<textarea name="note" rows="2"></textarea></label>
-    <p class="w fine">המחיר הסיטונאי יימסר באישור ההזמנה. משלוח בהזמנה מתחת ל־700 ₪: 30 ₪. פרטי ההזמנה נשמרים לצורך טיפול וסטטיסטיקה.</p>
+    <p class="w fine">הסכום מחושב לפי מחיר סיטונאי. משלוח בהזמנה מתחת ל־700 ₪: 30 ₪. פרטי ההזמנה נשמרים לצורך טיפול וסטטיסטיקה.</p>
     <p class="w" id="o-msg" role="alert" tabindex="-1"></p>
     <div class="w send"><button>שליחת הזמנה</button></div>
     <button type="button" class="w" id="o-clear">ניקוי ההזמנה</button>

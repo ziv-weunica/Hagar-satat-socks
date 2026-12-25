@@ -3,6 +3,8 @@
 // טופס ההזמנה. min = מינימום זוגות להזמנה
 // send = כתובת ה־Web app של Google Apps Script ששולח את ההזמנה במייל. כתובות המייל של הסוכנות מוגדרות שם
 const ORDER = { send: 'https://script.google.com/macros/s/AKfycbwOznpEMirDcK62fGC-8OAYNQs4JJM_EXGgCY8I_qHcXWMUJwvNZoXsptp7uQv7WMNP/exec', min: 35,
+  ratio: 2.2, // מחיר סיטונאי = מחיר לצרכן חלקי 2.2, מעוגל לאגורה
+  ship: 30, shipFree: 700, // דמי משלוח בהזמנה שסכומה הסיטונאי נמוך מ־700 ₪
   stats: 'https://stats.84-13-78-253.sslip.io/c' }; // כתובת איסוף הסטטיסטיקה. ריק = המדידה כבויה
 // סוכנות המכירות. הקישור של כל אחת: כתובת האתר ואחריה ?utm_source= והמזהה, למשל ?utm_source=ayelet
 const AGENTS = [

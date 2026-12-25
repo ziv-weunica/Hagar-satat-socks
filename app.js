@@ -4,6 +4,8 @@
   const src = n => `img/${n}.jpg`;
   const tone = c => `--a:${c[2]};--b:${c[3] || c[2]}`;
   const alt = (p, c) => p.name + (c[1] ? `, ${c[1]}` : '');
+  // סכומים מחושבים באגורות שלמות
+  const whole = p => Math.round(p.price * 100 / ORDER.ratio), nis = a => (a / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₪';
   const all = CHAPTERS.flatMap(ch => ch.items.map(([id, name, price, colors, fabric]) => ({ id, name, price, colors, fabric, ch, pick: 0 })));
   const byId = Object.fromEntries(all.map(p => [p.id, p]));
 
@@ -22,16 +24,16 @@
   // פרקים
   const size = (n, i) => n === 10 ? (i ? (i > 7 ? 'w6' : i > 4 ? 'w4' : '') : 'lead') : n === 8 ? (i ? (i > 4 ? 'w4' : '') : 'lead') : n === 5 ? (i ? '' : 'lead') : n === 4 ? 'w6' : 'w4';
   $('chapters').innerHTML = CHAPTERS.map((ch, k) => {
-    const ps = all.filter(p => p.ch === ch), pr = ps.map(p => p.price), lo = Math.min(...pr), hi = Math.max(...pr);
+    const ps = all.filter(p => p.ch === ch), pr = ps.map(whole), lo = Math.min(...pr), hi = Math.max(...pr);
     return `<section id="${ch.id}">
       <div class="open ${ch.from}" style="--bg:${ch.bg};--fg:${ch.ink}">
         <img src="cut/${ch.cut}.png" alt="" ${k ? 'loading="lazy"' : ''}>
-        <div><h2>${ch.name}</h2><p>${ps.length} דגמים, ${lo === hi ? `${lo} ₪` : `${lo} עד ${hi} ₪`}</p></div>
+        <div><h2>${ch.name}</h2><p>${ps.length} דגמים, מחיר סיטונאי ${lo === hi ? nis(lo) : `${nis(lo).slice(0, -2)} עד ${nis(hi)}`}</p></div>
       </div>
       <div class="grid ${k % 2 ? 'flip' : ''}">${ps.map((p, i) => `
         <article class="item ${size(ps.length, i)} ${(ps.length === 8 || ps.length === 10) && i === ps.length - 1 || ps.length === 3 && !i ? 'wide' : ''}" data-id="${p.id}" style="--t:${p.colors[0][2]}">
           <a class="shot" href="#${p.id}" tabindex="-1"><img src="${src(p.colors[0][0])}" alt="${alt(p, p.colors[0])}" loading="lazy" width="750" height="750"></a>
-          <div class="cap"><a href="#${p.id}">${p.name}</a><b>${p.price} ₪</b></div>
+          <div class="cap"><a href="#${p.id}">${p.name}</a><p class="pr"><b>${nis(whole(p))} <small>סיטונאי</small></b><small>${p.price} ₪ לצרכן</small></p></div>
           ${p.colors.length > 1 ? `<div class="sw" role="group" aria-label="צבעים">${p.colors.map((c, j) => `<button aria-label="${c[1]}" aria-pressed="${!j}" data-c="${j}"><i style="${tone(c)}"></i></button>`).join('')}<span>${p.colors[0][1]}</span></div>` : ''}
           <div class="q" data-n="${p.colors[0][0]}"></div>
         </article>`).join('')}</div>
@@ -57,6 +59,8 @@
   const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)) || {}; localStorage.setItem(k, JSON.stringify(v)); } catch { return {}; } };
   const cart = Object.fromEntries(Object.entries(store('hs-order')).filter(([n, q]) => byN[n] && q > 0));
   const total = () => Object.values(cart).reduce((s, q) => s + q, 0);
+  const goods = () => Object.entries(cart).reduce((s, [n, q]) => s + q * whole(byN[n].p), 0);
+  const ship = g => g && g < ORDER.shipFree * 100 ? ORDER.ship * 100 : 0;
   const sync = () => {
     document.querySelectorAll('.q[data-n]').forEach(q => {
       const n = q.dataset.n, v = cart[n] || 0, name = alt(byN[n].p, byN[n].c);
@@ -69,6 +73,10 @@
     document.querySelectorAll('.sw').forEach(w => { const p = byId[w.closest('article').dataset.id]; [...w.querySelectorAll('button')].forEach((b, j) => b.classList.toggle('in', !!cart[p.colors[j][0]])); });
     const t = total(), left = ORDER.min - t;
     document.querySelectorAll('[data-total]').forEach(e => e.textContent = t);
+    document.querySelectorAll('[data-line]').forEach(e => { const n = e.dataset.line; e.textContent = cart[n] ? nis(cart[n] * whole(byN[n].p)) : ''; });
+    const g = goods(), s = ship(g);
+    $('o-goods').textContent = nis(g); $('o-ship').textContent = !g ? '–' : s ? nis(s) : 'ללא עלות'; $('o-pay').textContent = nis(g + s);
+    document.querySelectorAll('[data-goods]').forEach(e => e.textContent = nis(g));
     $('o-bar').style.transform = `scaleX(${Math.min(1, t / ORDER.min)})`;
     $('o-left').textContent = left > 1 ? `חסרים עוד ${left} זוגות למינימום` : left === 1 ? 'חסר עוד זוג אחד למינימום' : 'הגעתם למינימום ההזמנה';
   };
@@ -146,7 +154,7 @@
     cur = i; strobe();
     const [, id, bg, fg] = COVERS[i], p = byId[id];
     $('cover').style.setProperty('--bg', bg); $('cover').style.setProperty('--fg', fg);
-    $('coverline').textContent = `${p.name}, ${p.price} ₪`; $('coverline').href = '#' + id;
+    $('coverline').textContent = `${p.name}, ${nis(whole(p))} סיטונאי`; $('coverline').href = '#' + id;
     [...dots.querySelectorAll('[data-i]')].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
   };
   dots.addEventListener('click', e => {
@@ -163,11 +171,11 @@
   // אינדקס
   let price = 0;
   const chips = document.querySelector('.chips');
-  chips.innerHTML = [0, ...new Set(all.map(p => p.price).sort((a, b) => a - b))].map(n => `<button data-p="${n}">${n ? n + ' ₪' : 'הכול'}</button>`).join('');
+  chips.innerHTML = [0, ...new Set(all.map(p => p.price).sort((a, b) => a - b))].map(n => `<button data-p="${n}">${n ? nis(whole({ price: n })) : 'הכול'}</button>`).join('');
   const list = () => {
     const ps = all.filter(p => !price || p.price === price);
-    $('list').innerHTML = ps.map(p => `<li><a href="#${p.id}"><span>${p.name}</span><span>${p.price} ₪</span></a></li>`).join('');
-    $('count').textContent = `${ps.length} דגמים, ${ps.reduce((s, p) => s + p.colors.length, 0)} גרסאות צבע`;
+    $('list').innerHTML = ps.map(p => `<li><a href="#${p.id}"><span>${p.name}</span><span>${nis(whole(p))}<small>${p.price} ₪ לצרכן</small></span></a></li>`).join('');
+    $('count').textContent = `${ps.length} דגמים, ${ps.reduce((s, p) => s + p.colors.length, 0)} גרסאות צבע. המחיר הגדול הוא סיטונאי.`;
     [...chips.children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === price));
   };
   chips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { price = +b.dataset.p; list(); } });
@@ -196,7 +204,7 @@
     now = p; track('view', p.id);
     $('s-chap').textContent = `פרק ${p.ch.name}`; $('s-chap').href = '#' + p.ch.id;
     $('s-name').textContent = p.name;
-    $('s-price').innerHTML = `<b>${p.price} ₪</b>מחיר לצרכן`;
+    $('s-price').innerHTML = `<b>${nis(whole(p))}</b>מחיר סיטונאי<small>${p.price} ₪ מחיר לצרכן</small>`;
     $('s-fabric').hidden = !p.fabric; $('s-fabric').textContent = `הרכב בד: ${p.fabric}`;
     $('s-colors').innerHTML = p.colors.length > 1 ? p.colors.map((c, j) => `<button data-c="${j}"><i style="${tone(c)}"></i>${c[1]}</button>`).join('') : '';
     $('s-img').removeAttribute('src');
@@ -209,8 +217,8 @@
   let view = 'all', cameFrom = false;
   const rows = () => {
     const ps = view === 'all' ? all : all.filter(p => p.colors.some(c => cart[c[0]]));
-    $('o-list').innerHTML = ps.map(p => `<li><h3>${p.name}<small>${p.price} ₪ לצרכן</small></h3>${p.colors.filter(c => view === 'all' || cart[c[0]]).map(c =>
-      `<div class="row"><img src="${src(c[0])}" alt="" loading="lazy" width="64" height="64"><span>${c[1]}</span><div class="q" data-n="${c[0]}"></div></div>`).join('')}</li>`).join('') || '<li class="none">עוד לא נבחרו דגמים. עברו ל״כל הדגמים״ והוסיפו כמויות.</li>';
+    $('o-list').innerHTML = ps.map(p => `<li><h3>${p.name}<small><b>${nis(whole(p))}</b> סיטונאי<br>${p.price} ₪ לצרכן</small></h3>${p.colors.filter(c => view === 'all' || cart[c[0]]).map(c =>
+      `<div class="row"><img src="${src(c[0])}" alt="" loading="lazy" width="64" height="64"><span>${c[1]}<em data-line="${c[0]}"></em></span><div class="q" data-n="${c[0]}"></div></div>`).join('')}</li>`).join('') || '<li class="none">עוד לא נבחרו דגמים. עברו ל״כל הדגמים״ והוסיפו כמויות.</li>';
     [...$('o-view').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.v === view));
     sync();
   };
@@ -260,7 +268,10 @@
   const send = async () => {
     if (busy) return;
     const data = { ...Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()])),
-      items: all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: p.name, color: c[1], qty: cart[c[0]] }))) };
+      items: all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: `${p.name}, ${nis(whole(p))} לזוג, סה״כ ${nis(cart[c[0]] * whole(p))}`, color: c[1], qty: cart[c[0]] }))) };
+    // הסכומים נכנסים לשם הדגם ולהערות, כדי שיופיעו במייל בלי שינוי בקוד ב־Google
+    const g = goods(), s = ship(g);
+    data.note = `סכום לפי מחיר סיטונאי: ${nis(g)}\nמשלוח: ${s ? nis(s) : 'ללא עלות'}\nסה״כ להזמנה: ${nis(g + s)}${data.note ? `\n\nהערת הלקוח: ${data.note}` : ''}`;
     const key = JSON.stringify(data);
     if (last.key !== key) last = { key, id: new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 1e5)).padStart(5, '0') };
     const { id } = last, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 40000);
@@ -275,7 +286,7 @@
       track('buy-done', '', { id, agent: data.agent, biz: data.biz, vat: data.vat, items: lines });
       last = {}; Object.keys(cart).forEach(n => delete cart[n]); store('hs-order', cart);
       await row; view = 'all'; rows();
-      stage('ok', 'ההזמנה נשלחה', `מספר ההזמנה: ${id}. נחזור אליכם לאישור.`);
+      stage('ok', 'ההזמנה נשלחה', `מספר ההזמנה: ${id}. סה״כ ${nis(g + s)} במחיר סיטונאי. נחזור אליכם לאישור.`);
     } catch {
       await row; stage('fail', 'ההזמנה לא אושרה', 'לא התקבל אישור שההזמנה נשלחה. הפרטים והכמויות נשמרו, ואפשר לנסות שוב.');
     } finally { clearTimeout(timer); busy = false; }
