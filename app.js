@@ -20,7 +20,7 @@
   };
 
   // פרקים
-  const size = (n, i) => n === 8 ? (i ? (i > 4 ? 'w4' : '') : 'lead') : n === 5 ? (i ? '' : 'lead') : n === 4 ? 'w6' : 'w4';
+  const size = (n, i) => n === 10 ? (i ? (i > 7 ? 'w6' : i > 4 ? 'w4' : '') : 'lead') : n === 8 ? (i ? (i > 4 ? 'w4' : '') : 'lead') : n === 5 ? (i ? '' : 'lead') : n === 4 ? 'w6' : 'w4';
   $('chapters').innerHTML = CHAPTERS.map((ch, k) => {
     const ps = all.filter(p => p.ch === ch), pr = ps.map(p => p.price), lo = Math.min(...pr), hi = Math.max(...pr);
     return `<section id="${ch.id}">
@@ -29,7 +29,7 @@
         <div><h2>${ch.name}</h2><p>${ps.length} דגמים, ${lo === hi ? `${lo} ₪` : `${lo} עד ${hi} ₪`}</p></div>
       </div>
       <div class="grid ${k % 2 ? 'flip' : ''}">${ps.map((p, i) => `
-        <article class="item ${size(ps.length, i)} ${ps.length === 8 && i === 7 || ps.length === 3 && !i ? 'wide' : ''}" data-id="${p.id}" style="--t:${p.colors[0][2]}">
+        <article class="item ${size(ps.length, i)} ${(ps.length === 8 || ps.length === 10) && i === ps.length - 1 || ps.length === 3 && !i ? 'wide' : ''}" data-id="${p.id}" style="--t:${p.colors[0][2]}">
           <a class="shot" href="#${p.id}" tabindex="-1"><img src="${src(p.colors[0][0])}" alt="${alt(p, p.colors[0])}" loading="lazy" width="750" height="750"></a>
           <div class="cap"><a href="#${p.id}">${p.name}</a><b>${p.price} ₪</b></div>
           ${p.colors.length > 1 ? `<div class="sw" role="group" aria-label="צבעים">${p.colors.map((c, j) => `<button aria-label="${c[1]}" aria-pressed="${!j}" data-c="${j}"><i style="${tone(c)}"></i></button>`).join('')}<span>${p.colors[0][1]}</span></div>` : ''}
