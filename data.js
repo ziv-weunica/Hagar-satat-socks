@@ -2,7 +2,7 @@
 // דגם: [מזהה, שם, מחיר, [[תמונה, צבע, גוון, גוון שני?], ...], הרכב בד]
 // טופס ההזמנה. min = מינימום זוגות להזמנה
 // send = כתובת ה־Web app של Google Apps Script ששולח את ההזמנה במייל. כתובות המייל של הסוכנות מוגדרות שם
-const ORDER = { send: 'https://script.google.com/macros/s/AKfycbxkQwRwDBGySC0GddrRCSWOzlVCV8ADlvOEuCm5zC2G2beV6-ITdYckK_aAGcIxZiZK/exec', min: 35 };
+const ORDER = { send: 'https://script.google.com/macros/s/AKfycbwOznpEMirDcK62fGC-8OAYNQs4JJM_EXGgCY8I_qHcXWMUJwvNZoXsptp7uQv7WMNP/exec', min: 35 };
 // סוכנות המכירות. הקישור של כל אחת: כתובת האתר ואחריה ?utm_source= והמזהה, למשל ?utm_source=ayelet
 const AGENTS = [
   { id: 'ayelet', name: 'איילת' },
