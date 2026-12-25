@@ -72,13 +72,13 @@
     <label class="w">סוכנת המכירות<select name="agent" required></select></label>
     <label>שם העסק<input name="biz" required autocomplete="organization"></label>
     <label>איש או אשת קשר<input name="who" required autocomplete="name"></label>
-    <label>טלפון<input name="tel" type="tel" required minlength="9" autocomplete="tel" dir="ltr"></label>
+    <label>טלפון<input name="tel" type="tel" required pattern="[0-9 +\-]{9,}" autocomplete="tel" dir="ltr"></label>
     <label>ח.פ. או עוסק (לא חובה)<input name="vat" inputmode="numeric" dir="ltr"></label>
     <label class="w">כתובת למשלוח<input name="addr" required autocomplete="street-address"></label>
     <label class="w">הערות (לא חובה)<textarea name="note" rows="2"></textarea></label>
     <p class="w fine">המחיר הסיטונאי יימסר באישור ההזמנה. משלוח בהזמנה מתחת ל־700 ₪: 30 ₪.</p>
+    <p class="w" id="o-msg" role="alert" tabindex="-1"></p>
     <div class="w send"><button data-by="wa">שליחה בוואטסאפ</button><button data-by="mail">שליחה במייל</button></div>
-    <p class="w" id="o-msg" role="status"></p>
     <button type="button" class="w" id="o-clear">ניקוי ההזמנה</button>
   </form>
 </dialog>

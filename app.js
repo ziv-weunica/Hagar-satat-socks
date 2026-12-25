@@ -210,20 +210,36 @@
       .map(([p, cs]) => `• ${p.name}: ${cs.map(c => `${c[1] ? c[1] + ' ' : ''}${cart[c[0]]}`).join(', ')}`);
     return [`הזמנה חדשה: ${f.biz}`, `סוכנת: ${agent().name}`, `איש קשר: ${f.who}`, `טלפון: ${f.tel}`, ...(f.vat ? [`ח.פ./עוסק: ${f.vat}`] : []), `כתובת: ${f.addr}`, ...(f.note ? [`הערות: ${f.note}`] : []), '', ...items, '', `סה״כ: ${total()} זוגות`].join('\n');
   };
+  const msg = $('o-msg');
+  const say = (text, bad) => {
+    msg.textContent = text; msg.classList.toggle('bad', !!bad);
+    msg.focus({ preventScroll: true }); msg.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
+  // המינימום נבדק עוד לפני שדות החובה, כדי שהלקוח ידע מיד למה ההזמנה לא יוצאת
+  form.querySelector('.send').addEventListener('click', e => {
+    const t = total(), left = ORDER.min - t;
+    if (!e.target.closest('button')) return;
+    if (left <= 0) {
+      const gaps = [...form.elements].filter(x => x.name && !x.checkValidity()).map(x => x.name === 'tel' && x.value ? 'טלפון תקין' : x.closest('label').firstChild.textContent.trim());
+      if (gaps.length) { e.preventDefault(); say(`ההזמנה לא נשלחה. חסרים פרטים: ${gaps.join(', ')}.`, true); }
+      return;
+    }
+    e.preventDefault();
+    say(`ההזמנה לא נשלחה. המינימום הוא ${ORDER.min} זוגות, ${t === 0 ? 'ועדיין לא נבחרו זוגות' : t === 1 ? 'וכרגע נבחר זוג אחד' : `וכרגע נבחרו ${t}`}. ${left === 1 ? 'חסר עוד זוג אחד' : `חסרים עוד ${left} זוגות`}.`, true);
+  });
   form.addEventListener('submit', e => {
     e.preventDefault();
-    const t = total(), msg = $('o-msg');
-    if (t < ORDER.min) { msg.textContent = `מינימום ההזמנה הוא ${ORDER.min} זוגות, וכרגע נבחרו ${t}.`; return; }
+    if (total() < ORDER.min) return;
     const text = orderText(), enc = encodeURIComponent(text);
     navigator.clipboard?.writeText(text).catch(() => {});
     if (e.submitter?.dataset.by === 'mail') {
       // תוכנות מייל חותכות קישורים ארוכים, לכן בהזמנה גדולה הלקוח מדביק את הפירוט
       const long = enc.length > 1800, body = long ? encodeURIComponent('פירוט ההזמנה הועתק. הדביקו אותו כאן לפני השליחה.') : enc;
       Object.assign(document.createElement('a'), { href: `mailto:${agent().email}?cc=${AGENTS.filter(a => a !== agent()).map(a => a.email).join(',')}&subject=${encodeURIComponent('הזמנת גרביים: ' + form.elements.biz.value.trim())}&body=${body}` }).click();
-      msg.textContent = long ? 'נפתחה הודעת מייל. הדביקו בה את פירוט ההזמנה שהועתק, ולחצו שליחה.' : 'נפתחה הודעת מייל עם ההזמנה. ההזמנה תצא רק אחרי שתלחצו שם שליחה.';
+      say(long ? 'ההזמנה עוד לא נשלחה. נפתחה הודעת מייל: הדביקו בה את פירוט ההזמנה שהועתק, ולחצו שם שליחה.' : 'ההזמנה עוד לא נשלחה. נפתחה הודעת מייל עם ההזמנה, ויש ללחוץ שם שליחה. לא נפתחה הודעה? שלחו בוואטסאפ.');
     } else {
       open(`https://wa.me/${ORDER.whatsapp.replace(/\D/g, '').replace(/^0/, '972')}?text=${enc}`, '_blank', 'noopener');
-      msg.textContent = 'נפתחה הודעת וואטסאפ עם ההזמנה. ההזמנה תצא רק אחרי שתלחצו שם שליחה.';
+      say('ההזמנה עוד לא נשלחה. נפתחה הודעת וואטסאפ עם ההזמנה, ויש ללחוץ שם שליחה.');
     }
   });
   let sure = 0;
