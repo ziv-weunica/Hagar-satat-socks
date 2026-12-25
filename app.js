@@ -4,7 +4,7 @@
   const src = n => `img/${n}.jpg`;
   const tone = c => `--a:${c[2]};--b:${c[3] || c[2]}`;
   const alt = (p, c) => p.name + (c[1] ? `, ${c[1]}` : '');
-  const all = CHAPTERS.flatMap(ch => ch.items.map(([id, name, price, colors]) => ({ id, name, price, colors, ch, pick: 0 })));
+  const all = CHAPTERS.flatMap(ch => ch.items.map(([id, name, price, colors, fabric]) => ({ id, name, price, colors, fabric, ch, pick: 0 })));
   const byId = Object.fromEntries(all.map(p => [p.id, p]));
 
   // החלפת תמונה: טוענים קודם, ואז הרגל "יורדת" מלמעלה
@@ -171,6 +171,7 @@
     $('s-chap').textContent = `פרק ${p.ch.name}`; $('s-chap').href = '#' + p.ch.id;
     $('s-name').textContent = p.name;
     $('s-price').innerHTML = `<b>${p.price} ₪</b>מחיר לצרכן`;
+    $('s-fabric').hidden = !p.fabric; $('s-fabric').textContent = `הרכב בד: ${p.fabric}`;
     $('s-colors').innerHTML = p.colors.length > 1 ? p.colors.map((c, j) => `<button data-c="${j}"><i style="${tone(c)}"></i>${c[1]}</button>`).join('') : '';
     $('s-img').removeAttribute('src');
     color();
@@ -235,7 +236,7 @@
   };
   const turn = d => location.replace('#' + all[(all.indexOf(now) + d + all.length) % all.length].id);
   addEventListener('hashchange', route);
-  addEventListener("touchstart", () => {}, { passive: true }); // iOS shows :active only with a touch listener
+  addEventListener('touchstart', () => {}, { passive: true }); // iOS shows :active only with a touch listener
   const leave = () => { if (byId[location.hash.slice(1)]) history.replaceState(null, '', '#' + now.ch.id); dlg.close(); };
   dlg.addEventListener('cancel', e => { e.preventDefault(); leave(); });
   $('s-close').onclick = leave;
