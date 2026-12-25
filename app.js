@@ -24,16 +24,16 @@
   // פרקים
   const size = (n, i) => n === 10 ? (i ? (i > 7 ? 'w6' : i > 4 ? 'w4' : '') : 'lead') : n === 8 ? (i ? (i > 4 ? 'w4' : '') : 'lead') : n === 5 ? (i ? '' : 'lead') : n === 4 ? 'w6' : 'w4';
   $('chapters').innerHTML = CHAPTERS.map((ch, k) => {
-    const ps = all.filter(p => p.ch === ch), pr = ps.map(whole), lo = Math.min(...pr), hi = Math.max(...pr);
+    const ps = all.filter(p => p.ch === ch), pr = ps.map(p => p.price), lo = Math.min(...pr), hi = Math.max(...pr);
     return `<section id="${ch.id}">
       <div class="open ${ch.from}" style="--bg:${ch.bg};--fg:${ch.ink}">
         <img src="cut/${ch.cut}.png" alt="" ${k ? 'loading="lazy"' : ''}>
-        <div><h2>${ch.name}</h2><p>${ps.length} דגמים, מחיר סיטונאי ${lo === hi ? nis(lo) : `${nis(lo).slice(0, -2)} עד ${nis(hi)}`}</p></div>
+        <div><h2>${ch.name}</h2><p>${ps.length} דגמים, ${lo === hi ? `${lo} ₪` : `${lo} עד ${hi} ₪`}</p></div>
       </div>
       <div class="grid ${k % 2 ? 'flip' : ''}">${ps.map((p, i) => `
         <article class="item ${size(ps.length, i)} ${(ps.length === 8 || ps.length === 10) && i === ps.length - 1 || ps.length === 3 && !i ? 'wide' : ''}" data-id="${p.id}" style="--t:${p.colors[0][2]}">
           <a class="shot" href="#${p.id}" tabindex="-1"><img src="${src(p.colors[0][0])}" alt="${alt(p, p.colors[0])}" loading="lazy" width="750" height="750"></a>
-          <div class="cap"><a href="#${p.id}">${p.name}</a><p class="pr"><b>${nis(whole(p))} <small>סיטונאי</small></b><small>${p.price} ₪ לצרכן</small></p></div>
+          <div class="cap"><a href="#${p.id}">${p.name}</a><b>${p.price} ₪</b></div>
           ${p.colors.length > 1 ? `<div class="sw" role="group" aria-label="צבעים">${p.colors.map((c, j) => `<button aria-label="${c[1]}" aria-pressed="${!j}" data-c="${j}"><i style="${tone(c)}"></i></button>`).join('')}<span>${p.colors[0][1]}</span></div>` : ''}
           <div class="q" data-n="${p.colors[0][0]}"></div>
         </article>`).join('')}</div>
@@ -154,7 +154,7 @@
     cur = i; strobe();
     const [, id, bg, fg] = COVERS[i], p = byId[id];
     $('cover').style.setProperty('--bg', bg); $('cover').style.setProperty('--fg', fg);
-    $('coverline').textContent = `${p.name}, ${nis(whole(p))} סיטונאי`; $('coverline').href = '#' + id;
+    $('coverline').textContent = `${p.name}, ${p.price} ₪`; $('coverline').href = '#' + id;
     [...dots.querySelectorAll('[data-i]')].forEach((b, j) => b.setAttribute('aria-pressed', j === i));
   };
   dots.addEventListener('click', e => {
@@ -171,11 +171,11 @@
   // אינדקס
   let price = 0;
   const chips = document.querySelector('.chips');
-  chips.innerHTML = [0, ...new Set(all.map(p => p.price).sort((a, b) => a - b))].map(n => `<button data-p="${n}">${n ? nis(whole({ price: n })) : 'הכול'}</button>`).join('');
+  chips.innerHTML = [0, ...new Set(all.map(p => p.price).sort((a, b) => a - b))].map(n => `<button data-p="${n}">${n ? n + ' ₪' : 'הכול'}</button>`).join('');
   const list = () => {
     const ps = all.filter(p => !price || p.price === price);
-    $('list').innerHTML = ps.map(p => `<li><a href="#${p.id}"><span>${p.name}</span><span>${nis(whole(p))}<small>${p.price} ₪ לצרכן</small></span></a></li>`).join('');
-    $('count').textContent = `${ps.length} דגמים, ${ps.reduce((s, p) => s + p.colors.length, 0)} גרסאות צבע. המחיר הגדול הוא סיטונאי.`;
+    $('list').innerHTML = ps.map(p => `<li><a href="#${p.id}"><span>${p.name}</span><span>${p.price} ₪</span></a></li>`).join('');
+    $('count').textContent = `${ps.length} דגמים, ${ps.reduce((s, p) => s + p.colors.length, 0)} גרסאות צבע`;
     [...chips.children].forEach(b => b.setAttribute('aria-pressed', +b.dataset.p === price));
   };
   chips.addEventListener('click', e => { const b = e.target.closest('button'); if (b) { price = +b.dataset.p; list(); } });
@@ -204,7 +204,7 @@
     now = p; track('view', p.id);
     $('s-chap').textContent = `פרק ${p.ch.name}`; $('s-chap').href = '#' + p.ch.id;
     $('s-name').textContent = p.name;
-    $('s-price').innerHTML = `<b>${nis(whole(p))}</b>מחיר סיטונאי<small>${p.price} ₪ מחיר לצרכן</small>`;
+    $('s-price').innerHTML = `<b>${p.price} ₪</b>מחיר לצרכן`;
     $('s-fabric').hidden = !p.fabric; $('s-fabric').textContent = `הרכב בד: ${p.fabric}`;
     $('s-colors').innerHTML = p.colors.length > 1 ? p.colors.map((c, j) => `<button data-c="${j}"><i style="${tone(c)}"></i>${c[1]}</button>`).join('') : '';
     $('s-img').removeAttribute('src');
@@ -268,7 +268,7 @@
   const send = async () => {
     if (busy) return;
     const data = { ...Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()])),
-      items: all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: `${p.name}, ${nis(whole(p))} לזוג, סה״כ ${nis(cart[c[0]] * whole(p))}`, color: c[1], qty: cart[c[0]] }))) };
+      items: all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: `${p.name}, מחיר סיטונאי ${nis(whole(p))} לזוג, סה״כ ${nis(cart[c[0]] * whole(p))}`, color: c[1], qty: cart[c[0]] }))) };
     // הסכומים נכנסים לשם הדגם ולהערות, כדי שיופיעו במייל בלי שינוי בקוד ב־Google
     const g = goods(), s = ship(g);
     data.note = `סכום לפי מחיר סיטונאי: ${nis(g)}\nמשלוח: ${s ? nis(s) : 'ללא עלות'}\nסה״כ להזמנה: ${nis(g + s)}${data.note ? `\n\nהערת הלקוח: ${data.note}` : ''}`;

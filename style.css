@@ -233,11 +233,7 @@ body:has(dialog[open]){overflow:hidden}
   #o-next{position:sticky;bottom:0;display:flex;justify-content:space-between;align-items:center;width:calc(100% + 2*var(--g));margin-inline:calc(var(--g)*-1);padding:14px var(--g);background:#5c1022;color:#f0d3b0;font:400 20px/1.2 var(--serif)}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
-/* מחיר סיטונאי ומחיר לצרכן */
-.pr{margin:0;text-align:left;white-space:nowrap;flex:none}.pr>small{display:block;font-size:15px}.pr b small{font-weight:400;font-size:15px}
-#list small{display:block;font:400 15px/1.3 Assistant,sans-serif;text-align:left}
-#s-price small{display:block;font-size:17px;margin-top:6px}
+/* מחיר סיטונאי בטופס ההזמנה */
 #o-list h3 small{text-align:left}.row em{display:block;font-style:normal;font-weight:600}
 .money{grid-column:1/-1;margin:0;display:block}.money div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid}.money dt,.money dd{margin:0;font:400 17px/1.3 Assistant,sans-serif}.money div:last-child :is(dt,dd){font-weight:700;font-size:21px}
-@media(max-width:720px){.pr{text-align:right}}
 .must{grid-column:1/-1;margin:0;padding:14px 34px 14px 16px;list-style:decimal;background:#5c1022;color:#fbe9dc;font-size:18px;line-height:1.4;font-weight:600}.must li+li{margin-top:6px}
