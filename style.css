@@ -238,3 +238,12 @@ body:has(dialog[open]){overflow:hidden}
 .money{grid-column:1/-1;margin:0;display:block}.money div{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-top:1px solid}.money dt,.money dd{margin:0;font:400 17px/1.3 Assistant,sans-serif}.money div:last-child :is(dt,dd){font-weight:700;font-size:21px}
 .must{grid-column:1/-1;margin:0;padding:14px 34px 14px 16px;list-style:decimal;background:#f0d3b0;color:#5c1022;border:1px solid;font-size:18px;line-height:1.4;font-weight:600}.must li+li{margin-top:6px}
 #testing{position:fixed;z-index:9;top:84px;left:12px;margin:0;padding:10px 16px;background:#f2b632;color:#33191a;font-weight:600}#testing a{color:inherit;margin-inline-start:10px;text-decoration:underline}
+
+/* סרטון הפתיחה */
+#film[open]{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;background:#161213;overflow:hidden}
+#film video{display:block;width:100%;height:100vh;height:100dvh;object-fit:contain}
+#film button{position:absolute;z-index:1;min-height:48px;padding:10px 20px;background:#161213;color:#fff;border:1px solid #fff;font:400 20px/1.2 var(--serif)}#film button[hidden]{display:none}
+#film button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#f-close{top:max(14px,env(safe-area-inset-top));right:var(--g)}#f-close span{margin-inline-end:10px}
+#f-sound{bottom:max(18px,env(safe-area-inset-bottom));right:var(--g)}
+#f-play{top:50%;left:50%;transform:translate(-50%,-50%)}

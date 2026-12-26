@@ -327,4 +327,22 @@
   pic.addEventListener('pointermove', e => { if (pic.classList.contains('z')) aim(e); });
   sync();
   route();
+
+  // סרטון הפתיחה: פעם אחת בכל ביקור (sessionStorage). נטען רק כשהוא מוצג, ומתחיל בלי קול כי דפדפנים חוסמים ניגון עם קול
+  const film = $('film');
+  const firstVisit = () => { try { if (sessionStorage.getItem('hs-film')) return false; sessionStorage.setItem('hs-film', '1'); return true; } catch { return false; } };
+  if (FILM.film && firstVisit()) {
+    const v = document.createElement('video'), sound = $('f-sound'), start = $('f-play');
+    v.muted = v.defaultMuted = v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.poster = FILM.poster; v.src = FILM.film;
+    const run = () => v.play().catch(() => { if (film.open) start.hidden = false; });
+    const end = () => { if (film.open) film.close(); };
+    film.prepend(v);
+    film.addEventListener('close', () => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); });
+    film.addEventListener('click', e => { if (e.target === film) end(); });
+    v.addEventListener('playing', () => { start.hidden = true; }); v.addEventListener('ended', end); v.addEventListener('error', end);
+    $('f-close').onclick = end; start.onclick = run;
+    sound.onclick = () => { v.muted = !v.muted; sound.textContent = v.muted ? 'הפעלת קול' : 'השתקה'; if (v.paused) run(); };
+    film.showModal(); $('f-close').focus({ focusVisible: false });
+    if (calm) start.hidden = false; else run();
+  }
 }
