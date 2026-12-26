@@ -60,6 +60,7 @@
   const cart = Object.fromEntries(Object.entries(store('hs-order')).filter(([n, q]) => byN[n] && q > 0));
   const total = () => Object.values(cart).reduce((s, q) => s + q, 0);
   const goods = () => Object.entries(cart).reduce((s, [n, q]) => s + q * whole(byN[n].p), 0);
+  const ship = () => goods() ? ORDER.ship * 100 : 0;
   // כמה חסר למינימום, באגורות
   const missing = () => Math.max(0, ORDER.min * 100 - goods());
   const sync = () => {
@@ -75,7 +76,7 @@
     const t = total(), g = goods(), left = missing();
     document.querySelectorAll('[data-total]').forEach(e => e.textContent = t);
     document.querySelectorAll('[data-line]').forEach(e => { const n = e.dataset.line; e.textContent = cart[n] ? nis(cart[n] * whole(byN[n].p)) : ''; });
-    $('o-goods').textContent = $('o-pay').textContent = nis(g); $('o-ship').textContent = left ? '–' : 'ללא עלות';
+    $('o-goods').textContent = nis(g); $('o-ship').textContent = g ? nis(ship()) : '–'; $('o-pay').textContent = nis(g + ship());
     $('o-sum').innerHTML = `${Math.floor(g / 100).toLocaleString('en-US')} <small>₪</small>`; // עיגול למטה, כדי שלא יוצג 700 לפני שהגיעו למינימום
     document.querySelectorAll('[data-goods]').forEach(e => e.textContent = nis(g));
     $('o-bar').style.transform = `scaleX(${Math.min(1, g / (ORDER.min * 100))})`;
@@ -146,7 +147,7 @@
     [...flashes.children].forEach((b, i) => b.style.cssText = `--d:${i * 420}ms;left:${(i % 2 ? 6 : 64) + Math.random() * 30}%;top:${12 + Math.random() * 60}%`);
     [brand, flashes].forEach(e => e.classList.add('go'));
   };
-  let cur = -1, auto = !calm, seen = true;
+  let cur = -1, shown = 0, auto = !calm, seen = true;
   const dots = document.querySelector('.dots');
   // כל שער הוא שתי שכבות של אותה תמונה, רגל בכל שכבה, כדי שכל אחת תתרומם על האצבעות שלה
   const clip = (line, right) => `polygon(${[[right ? 750 : 0, 0], ...line, [right ? 750 : 0, 750]].map(([x, y]) => `${x / 7.5}% ${y / 7.5}%`).join()})`;
@@ -157,7 +158,9 @@
   const cover = i => {
     if (i === cur) return;
     [...$('legs').children].forEach((im, j) => { im.classList.toggle('out', j === cur); im.classList.toggle('on', j === i); });
-    cur = i; strobe();
+    cur = i;
+    // הלוגו מהבהב רק בכל שער שני: הראשון והשלישי סטטיים
+    if (++shown % 2) [brand, flashes].forEach(e => e.classList.remove('go')); else strobe();
     const [, id, bg, fg] = COVERS[i], p = byId[id];
     $('cover').style.setProperty('--bg', bg); $('cover').style.setProperty('--fg', fg);
     $('coverline').textContent = `${p.name}, ${p.price} ₪`; $('coverline').href = '#' + id;
@@ -276,8 +279,8 @@
     const data = { ...Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()])),
       items: all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: `${p.name}, מחיר סיטונאי ${nis(whole(p))} לזוג, סה״כ ${nis(cart[c[0]] * whole(p))}`, color: c[1], qty: cart[c[0]] }))) };
     // הסכומים נכנסים לשם הדגם ולהערות, כדי שיופיעו במייל בלי שינוי בקוד ב־Google
-    const g = goods();
-    data.note = `סכום לפי מחיר סיטונאי: ${nis(g)}\nמשלוח: ללא עלות\nסה״כ להזמנה: ${nis(g)}${data.note ? `\n\nהערת הלקוח: ${data.note}` : ''}`;
+    const g = goods(), s = ship();
+    data.note = `סכום לפי מחיר סיטונאי: ${nis(g)}\nמשלוח: ${nis(s)}\nסה״כ להזמנה: ${nis(g + s)}${data.note ? `\n\nהערת הלקוח: ${data.note}` : ''}`;
     const key = JSON.stringify(data);
     if (last.key !== key) last = { key, id: new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 1e5)).padStart(5, '0') };
     const { id } = last, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 40000);
@@ -292,7 +295,7 @@
       track('buy-done', '', { id, agent: data.agent, biz: data.biz, vat: data.vat, items: lines });
       last = {}; Object.keys(cart).forEach(n => delete cart[n]); store('hs-order', cart);
       await row; view = 'all'; rows();
-      stage('ok', 'ההזמנה נשלחה', `מספר ההזמנה: ${id}. סה״כ ${nis(g)} במחיר סיטונאי. נחזור אליכם לאישור.`);
+      stage('ok', 'ההזמנה נשלחה', `מספר ההזמנה: ${id}. סה״כ ${nis(g + s)}, כולל משלוח. נחזור אליכם לאישור.`);
     } catch {
       await row; stage('fail', 'ההזמנה לא אושרה', 'לא התקבל אישור שההזמנה נשלחה. הפרטים והכמויות נשמרו, ואפשר לנסות שוב.');
     } finally { clearTimeout(timer); busy = false; }
@@ -328,21 +331,22 @@
   sync();
   route();
 
-  // סרטון הפתיחה: פעם אחת בכל ביקור (sessionStorage). נטען רק כשהוא מוצג, ומתחיל בלי קול כי דפדפנים חוסמים ניגון עם קול
-  const film = $('film');
-  const firstVisit = () => { try { if (sessionStorage.getItem('hs-film')) return false; sessionStorage.setItem('hs-film', '1'); return true; } catch { return false; } };
-  if (FILM.film && firstVisit()) {
-    const v = document.createElement('video'), sound = $('f-sound'), start = $('f-play');
-    v.muted = v.defaultMuted = v.playsInline = true; v.setAttribute('playsinline', ''); v.preload = 'auto'; v.poster = FILM.poster; v.src = FILM.film;
-    const run = () => v.play().catch(() => { if (film.open) start.hidden = false; });
-    const end = () => { if (film.open) film.close(); };
-    film.prepend(v);
-    film.addEventListener('close', () => { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); });
-    film.addEventListener('click', e => { if (e.target === film) end(); });
-    v.addEventListener('playing', () => { start.hidden = true; }); v.addEventListener('ended', end); v.addEventListener('error', end);
-    $('f-close').onclick = end; start.onclick = run;
-    sound.onclick = () => { v.muted = !v.muted; sound.classList.toggle('loud', !v.muted); sound.setAttribute('aria-label', v.muted ? 'הפעלת קול' : 'השתקה'); if (v.paused) run(); };
+  // סרטון הקולקציה: נטען ומתנגן, עם קול, רק אחרי לחיצה על האייקון בשער
+  const film = $('film'), sound = $('f-sound'), start = $('f-play');
+  let v = null;
+  const run = () => { const me = v; me.play().catch(() => { if (v === me) start.hidden = false; }); };
+  const hush = m => { v.muted = m; sound.classList.toggle('loud', !m); sound.setAttribute('aria-label', m ? 'הפעלת קול' : 'השתקה'); };
+  $('f-open').hidden = !FILM.film;
+  $('f-open').onclick = () => {
+    v = document.createElement('video');
+    v.playsInline = true; v.setAttribute('playsinline', ''); v.poster = FILM.poster; v.src = FILM.film;
+    v.addEventListener('playing', () => { start.hidden = true; }); v.addEventListener('ended', () => film.close());
+    start.hidden = true; film.prepend(v); hush(false);
     film.showModal(); film.focus(); // הפוקוס על החלון ולא על האיקס, כדי שלא תופיע סביבו מסגרת
-    if (calm) start.hidden = false; else run();
-  }
+    run();
+  };
+  film.addEventListener('close', () => { const old = v; v = null; if (old) { old.pause(); old.removeAttribute('src'); old.load(); old.remove(); } });
+  film.addEventListener('click', e => { if (e.target === film) film.close(); });
+  $('f-close').onclick = () => film.close(); start.onclick = run;
+  sound.onclick = () => hush(!v.muted);
 }

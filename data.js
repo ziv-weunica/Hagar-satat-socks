@@ -4,8 +4,9 @@
 // send = כתובת ה־Web app של Google Apps Script ששולח את ההזמנה במייל. כתובות המייל של הסוכנות מוגדרות שם
 const ORDER = { send: 'https://script.google.com/macros/s/AKfycbwOznpEMirDcK62fGC-8OAYNQs4JJM_EXGgCY8I_qHcXWMUJwvNZoXsptp7uQv7WMNP/exec', min: 700,
   ratio: 2.2, // מחיר סיטונאי = מחיר לצרכן חלקי 2.2, מעוגל לאגורה
+  ship: 25, // עלות משלוח בשקלים, בכל הזמנה
   stats: 'https://stats.84-13-78-253.sslip.io/c' }; // כתובת איסוף הסטטיסטיקה. ריק = המדידה כבויה
-// סרטון הפתיחה. מוצג פעם אחת בכל ביקור. film ריק = בלי סרטון
+// הסרטון שנפתח מהאייקון בשער. film ריק = בלי אייקון ובלי סרטון
 const FILM = { film: 'film/reel.mp4', poster: 'film/poster.jpg' };
 // סוכנות המכירות. הקישור של כל אחת: כתובת האתר ואחריה ?utm_source= והמזהה, למשל ?utm_source=ayelet
 const AGENTS = [
