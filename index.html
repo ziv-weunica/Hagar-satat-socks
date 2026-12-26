@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@11..96,500&family=Assistant:wght@400;600&family=Frank+Ruhl+Libre:wght@300;400;500&display=swap">
-<link rel="stylesheet" href="style.css?v=fd4a4832">
+<link rel="stylesheet" href="style.css?v=7db956be">
 </head>
 <body>
 <header id="cover">
@@ -36,8 +36,7 @@
   <div>
     <h2>תנאי הזמנה</h2>
     <dl>
-      <div><dt>מינימום הזמנה</dt><dd>35 <small>זוגות</small></dd></div>
-      <div><dt>משלוח בהזמנה מתחת ל־700 ₪</dt><dd>30 <small>₪</small></dd></div>
+      <div><dt>מינימום הזמנה, לפי מחיר סיטונאי</dt><dd>700 <small>₪</small></dd></div>
     </dl>
     <a class="cta" href="#order">לטופס ההזמנה</a>
   </div>
@@ -66,11 +65,10 @@
     <button id="o-next"><span><span data-total>0</span> זוגות</span><span data-goods></span><span>לשליחה</span></button>
   </div>
   <form id="o-form">
-    <p class="sum"><b data-total>0</b><span>מתוך מינימום <span id="o-min"></span> זוגות</span></p>
+    <p class="sum"><b id="o-sum"></b><span>מתוך מינימום <span id="o-min"></span> ₪ (סיטונאי)</span></p>
     <div class="bar" aria-hidden="true"><i id="o-bar"></i></div>
     <p id="o-left" aria-live="polite"></p>
-    <dl class="money"><div><dt>סכום לפי מחיר סיטונאי</dt><dd id="o-goods"></dd></div><div><dt>משלוח</dt><dd id="o-ship"></dd></div><div><dt>סה״כ להזמנה</dt><dd id="o-pay"></dd></div></dl>
-    <ol class="must" aria-label="תנאי ההזמנה"><li>הפריט מחושב לפי תמחור של 2.2 לצרכן</li><li>ללא החזרה/החלפה אל מול מוצרים אחרים של <bdi>Hagar Satat</bdi></li></ol>
+    <dl class="money"><div><dt>סכום לפי מחיר סיטונאי, <span data-total>0</span> זוגות</dt><dd id="o-goods"></dd></div><div><dt>משלוח</dt><dd id="o-ship"></dd></div><div><dt>סה״כ להזמנה</dt><dd id="o-pay"></dd></div></dl>
     <label class="w">סוכנת המכירות<select name="agent" required></select></label>
     <label>שם העסק<input name="biz" required autocomplete="organization"></label>
     <label>איש או אשת קשר<input name="who" required autocomplete="name"></label>
@@ -78,9 +76,10 @@
     <label>ח.פ. או עוסק (לא חובה)<input name="vat" inputmode="numeric" dir="ltr"></label>
     <label class="w">כתובת למשלוח<input name="addr" required autocomplete="street-address"></label>
     <label class="w">הערות (לא חובה)<textarea name="note" rows="2"></textarea></label>
-    <p class="w fine">הסכום מחושב לפי מחיר סיטונאי. משלוח בהזמנה מתחת ל־700 ₪: 30 ₪. פרטי ההזמנה נשמרים לצורך טיפול וסטטיסטיקה.</p>
     <p class="w" id="o-msg" role="alert" tabindex="-1"></p>
+    <ol class="must" aria-label="תנאי ההזמנה"><li>הפריט מחושב לפי תמחור של 2.2 לצרכן</li><li>ללא החזרה/החלפה</li><li>מינימום הזמנה 700 ש״ח (סיטונאי)</li></ol>
     <div class="w send"><button>שליחת הזמנה</button></div>
+    <p class="w fine">פרטי ההזמנה נשמרים לצורך טיפול וסטטיסטיקה</p>
     <button type="button" class="w" id="o-clear">ניקוי ההזמנה</button>
   </form>
   <div id="o-send" hidden>
@@ -90,7 +89,7 @@
     <div class="send"><button type="button" id="o-again">ניסיון נוסף</button><button type="button" id="o-done"></button></div>
   </div>
 </dialog>
-<script src="data.js?v=5eb3a8d0"></script>
-<script src="app.js?v=2df4f10c"></script>
+<script src="data.js?v=661332c1"></script>
+<script src="app.js?v=48bf751b"></script>
 </body>
 </html>

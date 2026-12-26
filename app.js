@@ -60,7 +60,8 @@
   const cart = Object.fromEntries(Object.entries(store('hs-order')).filter(([n, q]) => byN[n] && q > 0));
   const total = () => Object.values(cart).reduce((s, q) => s + q, 0);
   const goods = () => Object.entries(cart).reduce((s, [n, q]) => s + q * whole(byN[n].p), 0);
-  const ship = g => g && g < ORDER.shipFree * 100 ? ORDER.ship * 100 : 0;
+  // כמה חסר למינימום, באגורות
+  const missing = () => Math.max(0, ORDER.min * 100 - goods());
   const sync = () => {
     document.querySelectorAll('.q[data-n]').forEach(q => {
       const n = q.dataset.n, v = cart[n] || 0, name = alt(byN[n].p, byN[n].c);
@@ -71,14 +72,14 @@
       field.value = v; q.classList.toggle('has', v > 0);
     });
     document.querySelectorAll('.sw').forEach(w => { const p = byId[w.closest('article').dataset.id]; [...w.querySelectorAll('button')].forEach((b, j) => b.classList.toggle('in', !!cart[p.colors[j][0]])); });
-    const t = total(), left = ORDER.min - t;
+    const t = total(), g = goods(), left = missing();
     document.querySelectorAll('[data-total]').forEach(e => e.textContent = t);
     document.querySelectorAll('[data-line]').forEach(e => { const n = e.dataset.line; e.textContent = cart[n] ? nis(cart[n] * whole(byN[n].p)) : ''; });
-    const g = goods(), s = ship(g);
-    $('o-goods').textContent = nis(g); $('o-ship').textContent = !g ? '–' : s ? nis(s) : 'ללא עלות'; $('o-pay').textContent = nis(g + s);
+    $('o-goods').textContent = $('o-pay').textContent = nis(g); $('o-ship').textContent = left ? '–' : 'ללא עלות';
+    $('o-sum').innerHTML = `${Math.floor(g / 100).toLocaleString('en-US')} <small>₪</small>`; // עיגול למטה, כדי שלא יוצג 700 לפני שהגיעו למינימום
     document.querySelectorAll('[data-goods]').forEach(e => e.textContent = nis(g));
-    $('o-bar').style.transform = `scaleX(${Math.min(1, t / ORDER.min)})`;
-    $('o-left').textContent = left > 1 ? `חסרים עוד ${left} זוגות למינימום` : left === 1 ? 'חסר עוד זוג אחד למינימום' : 'הגעתם למינימום ההזמנה';
+    $('o-bar').style.transform = `scaleX(${Math.min(1, g / (ORDER.min * 100))})`;
+    $('o-left').textContent = left ? `חסרים עוד ${nis(left)} למינימום` : 'הגעתם למינימום ההזמנה';
   };
   // מדידה אנונימית: מספר אקראי של הדפדפן, בלי פרטים אישיים. תקלה כאן לא משפיעה על האתר או על ההזמנה
   // קישור עם ?stats=test מסמן את המכשיר כבודק, ?stats=off מכבה את המדידה בו, ו־?stats=on מחזיר למצב רגיל
@@ -249,15 +250,15 @@
   };
   // המינימום נבדק עוד לפני שדות החובה, כדי שהלקוח ידע מיד למה ההזמנה לא יוצאת
   form.querySelector('.send').addEventListener('click', e => {
-    const t = total(), left = ORDER.min - t;
+    const t = total(), left = missing();
     if (!e.target.closest('button')) return;
-    if (left <= 0) {
+    if (!left) {
       const gaps = [...form.elements].filter(x => x.name && (!x.checkValidity() || (x.required && !x.value.trim()))).map(x => x.name === 'tel' && x.value ? 'טלפון תקין' : x.closest('label').firstChild.textContent.trim());
       if (gaps.length) { e.preventDefault(); say(`ההזמנה לא נשלחה. חסרים פרטים: ${gaps.join(', ')}.`); }
       return;
     }
     e.preventDefault(); if (t) track('low');
-    say(`ההזמנה לא נשלחה. המינימום הוא ${ORDER.min} זוגות, ${t === 0 ? 'ועדיין לא נבחרו זוגות' : t === 1 ? 'וכרגע נבחר זוג אחד' : `וכרגע נבחרו ${t}`}. ${left === 1 ? 'חסר עוד זוג אחד' : `חסרים עוד ${left} זוגות`}.`);
+    say(`ההזמנה לא נשלחה. המינימום הוא ${ORDER.min} ₪ במחיר סיטונאי, ${t ? `וכרגע נבחרו פריטים ב־${nis(goods())}. חסרים עוד ${nis(left)}` : 'ועדיין לא נבחרו פריטים'}.`);
   });
   // מסך השליחה: גרב שנסרגת שורה אחר שורה עד שמגיעה תשובה. בהצלחה מצטרפת אליה הגרב השנייה
   const wait = $('o-send'), yarn = ['#f0d3b0', '#f0d3b0', '#cf1020', '#f7c1cb', '#f7c1cb', '#f2b632', '#cf1020', '#7fb0bd', '#7fb0bd', '#f7c1cb', '#cf1020', '#f0d3b0', '#f0d3b0', '#cf1020', '#cf1020'];
@@ -275,8 +276,8 @@
     const data = { ...Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, v.trim()])),
       items: all.flatMap(p => p.colors.filter(c => cart[c[0]]).map(c => ({ name: `${p.name}, מחיר סיטונאי ${nis(whole(p))} לזוג, סה״כ ${nis(cart[c[0]] * whole(p))}`, color: c[1], qty: cart[c[0]] }))) };
     // הסכומים נכנסים לשם הדגם ולהערות, כדי שיופיעו במייל בלי שינוי בקוד ב־Google
-    const g = goods(), s = ship(g);
-    data.note = `סכום לפי מחיר סיטונאי: ${nis(g)}\nמשלוח: ${s ? nis(s) : 'ללא עלות'}\nסה״כ להזמנה: ${nis(g + s)}${data.note ? `\n\nהערת הלקוח: ${data.note}` : ''}`;
+    const g = goods();
+    data.note = `סכום לפי מחיר סיטונאי: ${nis(g)}\nמשלוח: ללא עלות\nסה״כ להזמנה: ${nis(g)}${data.note ? `\n\nהערת הלקוח: ${data.note}` : ''}`;
     const key = JSON.stringify(data);
     if (last.key !== key) last = { key, id: new Date().toISOString().slice(2, 10).replace(/-/g, '') + '-' + String(Math.floor(Math.random() * 1e5)).padStart(5, '0') };
     const { id } = last, stop = new AbortController(), timer = setTimeout(() => stop.abort(), 40000);
@@ -291,14 +292,14 @@
       track('buy-done', '', { id, agent: data.agent, biz: data.biz, vat: data.vat, items: lines });
       last = {}; Object.keys(cart).forEach(n => delete cart[n]); store('hs-order', cart);
       await row; view = 'all'; rows();
-      stage('ok', 'ההזמנה נשלחה', `מספר ההזמנה: ${id}. סה״כ ${nis(g + s)} במחיר סיטונאי. נחזור אליכם לאישור.`);
+      stage('ok', 'ההזמנה נשלחה', `מספר ההזמנה: ${id}. סה״כ ${nis(g)} במחיר סיטונאי. נחזור אליכם לאישור.`);
     } catch {
       await row; stage('fail', 'ההזמנה לא אושרה', 'לא התקבל אישור שההזמנה נשלחה. הפרטים והכמויות נשמרו, ואפשר לנסות שוב.');
     } finally { clearTimeout(timer); busy = false; }
   };
   $('o-again').onclick = send;
   $('o-done').onclick = () => { const ok = wait.className === 'ok'; wait.hidden = true; if (ok) closeOrder(); else form.querySelector('.send button').focus(); };
-  form.addEventListener('submit', e => { e.preventDefault(); if (total() >= ORDER.min) send(); });
+  form.addEventListener('submit', e => { e.preventDefault(); if (!missing()) send(); });
   let sure = 0;
   $('o-clear').onclick = e => {
     if (!sure) { e.target.textContent = 'לנקות את כל הכמויות? לחצו שוב'; sure = setTimeout(() => { sure = 0; e.target.textContent = 'ניקוי ההזמנה'; }, 4000); return; }
