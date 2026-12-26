@@ -159,8 +159,8 @@
     if (i === cur) return;
     [...$('legs').children].forEach((im, j) => { im.classList.toggle('out', j === cur); im.classList.toggle('on', j === i); });
     cur = i;
-    // הלוגו מהבהב רק בכל שער שני: הראשון והשלישי סטטיים
-    if (++shown % 2) [brand, flashes].forEach(e => e.classList.remove('go')); else strobe();
+    // הלוגו מהבהב לסירוגין: בשער הראשון כן, בשני לא, בשלישי כן
+    if (++shown % 2) strobe(); else [brand, flashes].forEach(e => e.classList.remove('go'));
     const [, id, bg, fg] = COVERS[i], p = byId[id];
     $('cover').style.setProperty('--bg', bg); $('cover').style.setProperty('--fg', fg);
     $('coverline').textContent = `${p.name}, ${p.price} ₪`; $('coverline').href = '#' + id;
