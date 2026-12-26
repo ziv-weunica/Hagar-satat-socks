@@ -342,7 +342,7 @@
     v.addEventListener('playing', () => { start.hidden = true; }); v.addEventListener('ended', end); v.addEventListener('error', end);
     $('f-close').onclick = end; start.onclick = run;
     sound.onclick = () => { v.muted = !v.muted; sound.classList.toggle('loud', !v.muted); sound.setAttribute('aria-label', v.muted ? 'הפעלת קול' : 'השתקה'); if (v.paused) run(); };
-    film.showModal(); $('f-close').focus({ focusVisible: false });
+    film.showModal(); film.focus(); // הפוקוס על החלון ולא על האיקס, כדי שלא תופיע סביבו מסגרת
     if (calm) start.hidden = false; else run();
   }
 }
